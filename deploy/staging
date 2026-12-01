@@ -12,6 +12,7 @@ export RDF_COMMIT=${RDF_COMMIT:-17c4c1db6901381b41bd377fb8c24c2f868c1f23}
 export RDF_MANIFEST_SHA256=${RDF_MANIFEST_SHA256:-25152ce02ee0b6b0cf6039b74d9d5d41cb058571cb05097845d86eb88bbaf8ba}
 export RDF_PACKAGE_DIR=${RDF_PACKAGE_DIR:-"$state/releases/$RDF_MANIFEST_SHA256"}
 export CURRICULA_RDF_PRODUCERS CURRICULA_RDF_EDUCATION_PRODUCERS
+export KNOWLEDGE_RECEIPT_SHA256="${KNOWLEDGE_RECEIPT_SHA256:-}"
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -58,6 +59,8 @@ for revision in "$API_REVISION" "$WEB_REVISION" "$RDF_COMMIT"; do
 done
 [[ $RDF_MANIFEST_SHA256 =~ ^[0-9a-f]{64}$ && $RDF_PACKAGE_DIR == /* ]] ||
     fail "Expected a manifest SHA-256 and absolute package directory"
+[[ -z $KNOWLEDGE_RECEIPT_SHA256 || $KNOWLEDGE_RECEIPT_SHA256 =~ ^[0-9a-f]{64}$ ]] ||
+    fail "Expected an immutable knowledge receipt digest"
 export WEB_BIND_PORT STAGING_PLATFORM
 if [[ $action != check ]]; then
     mkdir -p "$state"
@@ -94,6 +97,28 @@ selection() {
     ' selection "$rdf_root"
 }
 
+receipt_selection() {
+    "${stack[@]}" run --rm --no-deps -T --entrypoint bash api -ec '
+        root=$1
+        if [[ -e $root/release-state ]] && [[ $(wc -l < "$root/release-state") == 4 ]]; then
+            sed -n 3p "$root/release-state"
+        else
+            printf "legacy\\n"
+        fi
+    ' selection "$rdf_root"
+}
+
+check_selection() {
+    [[ $(selection) == "$RDF_MANIFEST_SHA256" ]] || fail "The selected canonical publication differs from this profile"
+    local actual
+    actual=$(receipt_selection)
+    if [[ -n $KNOWLEDGE_RECEIPT_SHA256 ]]; then
+        [[ $actual == "$KNOWLEDGE_RECEIPT_SHA256" ]] || fail "The selected knowledge receipt differs from this profile"
+    else
+        [[ $actual == legacy ]] || fail "Managed volume requires an explicit knowledge receipt profile"
+    fi
+}
+
 fetch_fixture() (
     set -euo pipefail
     if [[ ! -d $RDF_PACKAGE_DIR ]]; then
@@ -123,6 +148,11 @@ check() {
     jq -ce --arg digest "$RDF_MANIFEST_SHA256" --arg commit "$RDF_COMMIT" \
         'select(.available and .manifestSha256 == $digest and .sourceCommit == $commit and .concepts > 0)
         | {version, concepts, manifestSha256, sourceCommit}' <<<"$publication"
+    if [[ -n $KNOWLEDGE_RECEIPT_SHA256 ]]; then
+        "${stack[@]}" exec -T api curricula-healthcheck 8081 /api/v1/knowledge/formal/publication '{' |
+            jq -ce --arg receipt "$KNOWLEDGE_RECEIPT_SHA256" \
+                'select(.managed and .canonicalAvailable and .receipt == $receipt)'
+    fi
     api=$("${stack[@]}" ps -q api)
     docker inspect --format '{{json .HostConfig.PortBindings}}' "$api" | jq -e '(. // {} | length) == 0' >/dev/null
     [[ $("${stack[@]}" port web 8080) == "127.0.0.1:$WEB_BIND_PORT" ]]
@@ -154,7 +184,7 @@ backup() (
     trap 'exit 130' INT
     trap 'exit 143' TERM
     "${stack[@]}" stop web api >/dev/null
-    [[ $(selection) == "$RDF_MANIFEST_SHA256" ]] || fail "The volume does not contain the expected active release"
+    check_selection
     "${stack[@]}" run --rm --no-deps -T --entrypoint tar api \
         --sparse -cpf - -C "$rdf_root" . > "$staging/backup.tar"
     tar -tf "$staging/backup.tar" >/dev/null
@@ -174,6 +204,8 @@ case "$action" in
         build_images
         case "$(selection)" in
             empty)
+                [[ -z $KNOWLEDGE_RECEIPT_SHA256 ]] ||
+                    fail "Install and select the managed receipt using the database operator before startup"
                 fetch_fixture
                 "${base[@]}" run --rm --no-deps -T api rdf-import formal-sciences \
                     /releases/formal-sciences "$RDF_MANIFEST_SHA256" "$RDF_COMMIT"
@@ -181,6 +213,7 @@ case "$action" in
             "$RDF_MANIFEST_SHA256") ;;
             *) fail "The active fixture differs from this profile. Use a fresh staging project." ;;
         esac
+        check_selection
         start
         check
         ;;
@@ -201,13 +234,26 @@ case "$action" in
         [[ -f $1 && -f $1.sha256 ]] || fail "Provide the trusted archive and its .sha256 file"
         digest=$(sha256sum "$1" | cut -d ' ' -f 1)
         [[ $digest == "$(<"$1.sha256")" ]] || fail "Backup SHA-256 mismatch"
+        # Validate before the container's tar extractor sees any archive paths.
+        python3 - "$1" <<'VALIDATE_ARCHIVE'
+import sys
+import tarfile
+from pathlib import PurePosixPath
+seen = set()
+with tarfile.open(sys.argv[1], "r:") as archive:
+    for member in archive:
+        path = PurePosixPath(member.name)
+        if path.is_absolute() or ".." in path.parts or path in seen or not (member.isfile() or member.isdir()):
+            raise SystemExit("Unsafe or duplicate RDF backup member")
+        seen.add(path)
+VALIDATE_ARCHIVE
         if docker volume inspect "${project}_rdf-data" >/dev/null 2>&1; then
             fail "Restore requires a fresh Compose project with no RDF volume"
         fi
         build_images
         "${stack[@]}" run --rm --no-deps -T --entrypoint tar api \
             -xpf - -C "$rdf_root" < "$1"
-        [[ $(selection) == "$RDF_MANIFEST_SHA256" ]] || fail "Restored volume does not select the expected fixture"
+        check_selection
         start
         check
         ;;

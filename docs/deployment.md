@@ -142,3 +142,29 @@ sha256sum -c "$backup.sha256"
 ```
 
 Verify schema revision, row counts and owner-scoped access using disposable test identities before approving any restore for service use. Keep PostgreSQL and RDF backups independent. The RDF volume includes the `producers/` directories when additional ontologies are configured.
+
+### Managed formal knowledge receipts
+
+Use the database repository's managed candidate release plan and operator
+commands to install and select the compatible publication while API is
+stopped. The operator mounts the input bundle read-only for a one-off API
+maintenance container. The selected canonical TDB2 and immutable reviewed
+and native files then live inside the existing persistent rdf-data volume.
+The long-running API receives no input bundle mount and no draft-release
+credentials. The root filesystem remains read-only, with the existing
+writable named volume owned by UID/GID 10001.
+
+KNOWLEDGE_RECEIPT_SHA256 is the operator's *expected* active receipt (not a
+runtime import directive). deploy/up, deploy/backup and deploy/restore
+require the selected durable receipt to match it. A fresh managed volume
+must be explicitly installed and selected first; deploy/up does not
+fall back to legacy startup import. The existing legacy two-line
+canonical-only selection remains supported without a receipt pin.
+
+deploy/check confirms the actual formal publication receipt through the
+private API; database.py verify additionally checks loaded projection and
+native identities and readiness against the managed release plan. Backups
+include the complete persistent RDF volume and both publication pointers.
+Restore remains fresh-project only, verifies the archive checksum and
+rejects unsafe archive entries before extraction. No public API port,
+DNS, ingress or planning PostgreSQL changes are required.

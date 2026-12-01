@@ -4,5 +4,7 @@ services:
       CURRICULA_RDF_PACKAGE_DIR: ""
       CURRICULA_RDF_MANIFEST_SHA256: ""
       CURRICULA_RDF_COMMIT: ""
+      # Managed receipts are selected in the persistent volume, not by mutable startup inputs.
+      # No external formal artifact mount is authoritative at runtime.
     volumes: !override
       - rdf-data:/var/lib/curricula/rdf
