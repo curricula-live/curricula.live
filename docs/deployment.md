@@ -168,3 +168,20 @@ include the complete persistent RDF volume and both publication pointers.
 Restore remains fresh-project only, verifies the archive checksum and
 rejects unsafe archive entries before extraction. No public API port,
 DNS, ingress or planning PostgreSQL changes are required.
+
+### RC5 formal knowledge web integration
+
+Canonical concept pages link to the bounded reviewed evidence view using
+the same pinned HTMX asset as search. The normal link works without
+JavaScript. The exact-revision declaration page shows native statements,
+recorded documentation, separate verification/mathematical/admission
+observations, source revisions and source links. Dependency navigation is
+paged (25 observations); a dependency outside the reviewed projection
+may be looked up in the selected native subset, without implying a
+reviewed alignment. Missing evidence is scoped to the active publication.
+
+Run scripts/verify-formal-browser.py against the real loopback web
+application, with --reviewed pointing to the exact RC5 reviewed.json,
+--evidence selecting a new output file, and Chromium/chromedriver available.
+If the CDN is unavailable, --htmx accepts only the exact SRI-pinned script
+for a local test relay. No network trust settings are weakened.

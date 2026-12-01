@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title th:text="|Concept — ${slug} — curricula.live|">Concept</title>
-<link rel="stylesheet" href="/css/site.css"></head>
+<link rel="stylesheet" href="/css/site.css"><script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script></head>
 <body><div th:replace="~{fragments/header :: header}"></div>
 <main id="content" tabindex="-1" class="container">
 <a href="/search">Back to search</a>
@@ -28,6 +28,12 @@
       <li th:each="definition : ${definitions}" th:lang="${definition.language.isEmpty() ? null : definition.language}"
           th:text="${definition.text}">Definition</li>
     </ul>
+  </section>
+<section class="section formal-section" id="formal-knowledge" th:if="${concept.iri.startsWith('https://curricula.live/id/formal-sciences/concept/')}">
+    <h2>Formal knowledge</h2>
+    <p>Explore reviewed formal definitions, implementations and recorded theorem statements.</p>
+    <a class="button" th:href="@{/formal/evidence(concept=${concept.iri})}"
+       th:attr="hx-get=@{/formal/evidence(concept=${concept.iri})}" hx-target="#formal-knowledge" hx-swap="outerHTML">Inspect formal evidence</a>
   </section>
   <section class="section" th:if="${activeView == 'curriculum'}">
     <h2>Curriculum</h2>

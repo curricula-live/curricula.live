@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Formal declaration — curricula.live</title><link rel="stylesheet" href="/css/site.css"></head>
+<body><div th:replace="~{fragments/header :: header}"></div>
+<main id="content" class="container" tabindex="-1">
+<a href="/search">Explore concepts</a>
+<p class="eyebrow">Exact formal declaration</p>
+<p class="iri" th:text="${revision}"></p>
+<p th:if="${outsideProjection}" class="notice">This exact declaration is outside the reviewed projection.</p>
+<p th:if="${declaration == null}" role="status" class="notice" th:text="${message}"></p>
+<p th:if="${availability == 'NOT_IN_PROJECTION' && !nativeLookup}"><a th:href="@{/formal/declaration(revision=${revision},nativeLookup=true)}">Look in selected native shards</a></p>
+<article th:if="${declaration != null}" th:with="f=${T(live.curricula.web.catalog.FormalKnowledge)}">
+  <h1 th:text="${f.value(declaration,'name')}">Name</h1>
+  <p class="notice" th:if="${nativeOnly}">Native declaration from selected local shards; no reviewed concept alignment is established by this lookup.</p>
+  <p class="notice" th:unless="${nativeOnly}">Declaration in the reviewed projection. Its inclusion does not establish a general proof of an associated concept.</p>
+  <section class="section"><h2>Native statement</h2><pre class="formal-statement" th:text="${f.value(declaration,'elaborated_type')}"></pre>
+    <details th:if="${declaration.hasNonNull('documentation')}"><summary>Recorded documentation</summary><p class="formal-doc" th:text="${f.value(declaration,'documentation')}"></p></details>
+  </section>
+  <section class="section"><h2>Source and verification</h2>
+    <dl class="formal-metadata">
+      <dt>Formal system</dt><dd th:text="${f.value(declaration,'formal_system')}"></dd>
+      <dt>Declaration kind</dt><dd th:text="${f.value(declaration,'kind')}"></dd>
+      <dt>Source library</dt><dd th:text="${f.value(declaration,'source')}"></dd>
+      <dt>Module</dt><dd th:text="${f.value(declaration,'module')}"></dd>
+      <dt>Exact source revision</dt><dd class="iri" th:text="${f.value(declaration,'revision')}"></dd>
+      <dt>Verification status</dt><dd th:text="${f.value(declaration,'verification_status')}"></dd>
+      <dt>Source-reported mathematical status</dt><dd th:text="${f.value(declaration,'mathematical_status')}"></dd>
+      <dt>Direct admission</dt><dd th:text="${f.value(declaration,'direct_admission')}"></dd>
+      <dt>Explicit axiom</dt><dd th:text="${f.value(declaration,'explicit_axiom')}"></dd>
+      <dt>Independently rechecked</dt><dd th:text="${f.value(declaration,'independently_rechecked')}"></dd>
+      <dt>Source license</dt><dd th:text="${f.value(declaration,'license')}"></dd>
+      <dt>Statement fingerprint</dt><dd class="iri" th:text="${f.value(declaration,'statement_fingerprint')}"></dd>
+    </dl>
+    <p th:if="${declaration.path('direct_admission').asBoolean(false)}" class="notice">Direct admission is recorded. This does not establish that the mathematical conjecture is solved.</p>
+    <p>Native verification and source-reported mathematical status are separate observations. Accepted results may depend on foundational axioms.</p>
+    <p th:if="${sourceUrl != null}"><a th:href="${sourceUrl}" rel="noopener noreferrer">Open original source</a></p>
+  </section>
+  <section class="section" th:unless="${nativeOnly}">
+    <h2>Recorded dependencies</h2>
+    <p>These are formal dependency observations, not pedagogical prerequisites.</p>
+    <p th:if="${dependencyMessage != null}" role="status" th:text="${dependencyMessage}"></p>
+    <p th:if="${dependencyMessage == null}" th:text="|${dependencyTotal} recorded observations|"></p>
+    <ul class="results formal-list">
+      <li th:each="dep : ${dependencies}">
+        <span class="tag" th:text="${dep.referenceStatus}"></span>
+        <span class="iri" th:text="${dep.predicate}"></span>
+        <a th:if="${f.validRevision(dep.target)}" class="iri" th:href="@{/formal/declaration(revision=${dep.target},nativeLookup=${!dep.inReviewedProjection})}" th:text="${dep.target}"></a>
+        <span th:unless="${f.validRevision(dep.target)}" class="iri" th:text="${dep.target}"></span>
+        <small th:text="${dep.inReviewedProjection ? 'In reviewed projection' : 'Outside reviewed projection'}"></small>
+      </li>
+    </ul>
+    <nav class="concept-nav" aria-label="Dependency pages">
+      <a th:if="${offset > 0}" th:href="@{/formal/declaration(revision=${revision},offset=${offset - 25})}">Previous dependencies</a>
+      <a th:if="${offset + 25 < dependencyTotal}" th:href="@{/formal/declaration(revision=${revision},offset=${offset + 25})}">Next dependencies</a>
+    </nav>
+  </section>
+  <p th:if="${nativeOnly}">Dependency traversal is not available for this native-only declaration in the bounded local lookup.</p>
+</article>
+</main><div th:replace="~{fragments/footer :: footer}"></div></body></html>

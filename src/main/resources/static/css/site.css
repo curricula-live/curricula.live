@@ -737,3 +737,16 @@ body.legacy-page{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh}
 .legacy-ui .legacy-google-button{display:flex;align-items:center;justify-content:center;gap:.75rem;min-height:3rem}
 .legacy-ui .legacy-google-button span{display:inline-grid;place-items:center;width:1.35rem;height:1.35rem;border:1px solid #cfd6d1;border-radius:50%;font-size:.75rem}
 .legacy-ui .legacy-result-section h2{max-width:none}
+
+/* Formal knowledge: bounded, progressive scientific evidence navigation. */
+.formal-section{scroll-margin-top:1rem}
+.formal-count{font-weight:650}
+.formal-list li{display:grid;gap:.45rem;min-width:0}
+.formal-list small{display:block;color:var(--color-text-muted,#596761);overflow-wrap:anywhere}
+.formal-list p{margin:.25rem 0}
+.formal-statement{padding:1rem;border:1px solid var(--color-border,#d6ddd8);border-radius:.5rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:ui-monospace,monospace;font-size:.9rem}
+.formal-doc{white-space:pre-wrap;overflow-wrap:anywhere}
+.formal-metadata{display:grid;grid-template-columns:minmax(8rem,1fr) minmax(0,2fr);gap:.65rem 1rem}
+.formal-metadata dt{font-weight:600}
+.formal-metadata dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:40rem){.formal-metadata{grid-template-columns:1fr;gap:.3rem}.formal-metadata dd{margin-bottom:.55rem}}

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 @Service
 public class CatalogClient {
@@ -149,5 +150,35 @@ public class CatalogClient {
     public PublicationStatus publication() {
         return client.get().uri("/api/v1/knowledge/publication")
                 .retrieve().body(PublicationStatus.class);
+    }
+
+    // Decode the typed scientific response even for expected availability statuses.
+    // Unknown error bodies are never exposed to the presentation layer.
+    private <T> T formal(String endpoint,String key,String value,int offset,
+                         ParameterizedTypeReference<T> type) {
+        try {
+            return client.get().uri(builder -> {
+                builder.path("/api/v1/knowledge/formal/" + endpoint).queryParam(key,"{value}");
+                if(offset>=0)builder.queryParam("offset",offset).queryParam("limit",25);
+                return builder.build(value);
+            }).retrieve().onStatus(status -> status.value()==404 || status.value()==409 || status.value()==503,
+                    (request,response) -> {}).body(type);
+        } catch(RestClientException ex) { return null; }
+    }
+
+    public FormalKnowledge.Scoped<FormalKnowledge.Summary> formalSummary(String concept) {
+        return formal("summary","concept",concept,-1,new ParameterizedTypeReference<>(){});
+    }
+    public FormalKnowledge.Scoped<FormalKnowledge.Page<FormalKnowledge.Evidence>> formalEvidence(String concept,int offset) {
+        return formal("evidence","concept",concept,offset,new ParameterizedTypeReference<>(){});
+    }
+    public FormalKnowledge.Scoped<FormalKnowledge.DeclarationResult> formalDeclaration(String revision) {
+        return formal("declaration","revision",revision,-1,new ParameterizedTypeReference<>(){});
+    }
+    public FormalKnowledge.Scoped<FormalKnowledge.Page<FormalKnowledge.Dependency>> formalDependencies(String revision,int offset) {
+        return formal("dependencies","revision",revision,offset,new ParameterizedTypeReference<>(){});
+    }
+    public FormalKnowledge.NativeResult nativeDeclaration(String revision) {
+        return formal("native-declaration","revision",revision,-1,new ParameterizedTypeReference<>(){});
     }
 }
