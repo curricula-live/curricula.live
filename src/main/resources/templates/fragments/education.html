@@ -1,0 +1,31 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="education">
+  <p th:if="${educationUnavailable}" class="article-note" role="status">Educational sources are temporarily unavailable.</p>
+  <section class="article-section" th:if="${education != null and education.available and
+      ((education.prerequisites != null and !education.prerequisites.isEmpty()) or
+       (education.curriculumMappings != null and !education.curriculumMappings.isEmpty()) or
+       (education.teachingNotes != null and !education.teachingNotes.isEmpty()))}">
+    <h2>Educational perspectives</h2>
+    <section th:if="${education.prerequisites != null and !education.prerequisites.isEmpty()}">
+      <h3>Prerequisites</h3>
+      <ul><li th:each="item : ${education.prerequisites}">
+        <a th:href="@{/concepts/by-iri(iri=${item.value})}" th:text="${item.label ?: item.value}">Prerequisite</a>
+        <details><summary>Source</summary><span class="iri" th:text="${item.graphIri}"></span></details>
+      </li></ul>
+    </section>
+    <section th:if="${education.curriculumMappings != null and !education.curriculumMappings.isEmpty()}">
+      <h3>Curriculum mappings</h3>
+      <ul><li th:each="item : ${education.curriculumMappings}">
+        <span th:text="${item.label ?: item.value}"></span>
+        <details><summary>Source</summary><span class="iri" th:text="${item.graphIri}"></span></details>
+      </li></ul>
+    </section>
+    <section th:if="${education.teachingNotes != null and !education.teachingNotes.isEmpty()}">
+      <h3>Teaching notes</h3>
+      <ul><li th:each="item : ${education.teachingNotes}">
+        <span data-math th:lang="${item.language ?: null}" th:text="${item.value}"></span>
+        <details><summary>Source</summary><span class="iri" th:text="${item.graphIri}"></span></details>
+      </li></ul>
+    </section>
+    <p th:if="${education.truncated}" class="article-note">Showing up to 100 records per category.</p>
+  </section>
+</th:block>
