@@ -57,8 +57,8 @@ class Phase3PublicPagesTests {
         when(api.documentation("dpll-algorithm")).thenReturn(new ConceptDocumentation(iri,
                 List.of(new ConceptDocumentation.Definition("Recorded definition", "en"))));
         assertTrue(get("/concepts/dpll-algorithm").body().contains("Recorded definition"));
-        assertTrue(get("/concepts/dpll-algorithm?view=curriculum").body().contains("require published, reviewed data"));
-        assertTrue(get("/concepts/dpll-algorithm?view=pedagogical").body().contains("yet to be published"));
+        assertFalse(get("/concepts/dpll-algorithm?view=curriculum").body().contains("Educational perspectives"));
+        assertFalse(get("/concepts/dpll-algorithm?view=pedagogical").body().contains("Teaching notes"));
     }
 
     @Test void planningIsDisabledAndCanonicalPagesRenderOnlyRecordedEducation() throws Exception {
@@ -75,7 +75,7 @@ class Phase3PublicPagesTests {
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("Published test note"));
         assertTrue(response.body().contains("https://example.test/curriculum/test"));
-        assertTrue(response.body().contains("record no prerequisites"));
+        assertFalse(response.body().contains("<h3>Prerequisites</h3>"));
     }
 
     @Test void sourcesCanBeSelectedByProducerWithoutLosingThePublicationPin() throws Exception {

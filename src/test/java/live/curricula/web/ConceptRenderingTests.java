@@ -68,8 +68,15 @@ class ConceptRenderingTests {
         assertTrue(response.body().contains("DPLL algorithm"));
         assertTrue(response.body().contains("Unit propagation"));
         assertTrue(response.body().contains("Boolean satisfiability"));
-        assertTrue(response.body().contains("Provenance and supporting evidence"));
-        assertTrue(response.body().contains("test-witness"));
+        assertTrue(response.body().contains("Scientific characterisation"));
+        assertTrue(response.body().contains(">uses<"));
+        assertFalse(response.body().contains(USES));
+        assertFalse(response.body().contains("test-witness"));
+        assertEquals(1, response.body().split("<header\\b", -1).length - 1);
+        assertEquals(1, response.body().split("<footer\\b", -1).length - 1);
+        var provenance = request("/concepts/dpll-algorithm?view=provenance");
+        assertEquals(200, provenance.statusCode());
+        assertTrue(provenance.body().contains("test-witness"));
         assertTrue(response.body().contains("Explore relationship graph"));
     }
 
@@ -114,9 +121,10 @@ class ConceptRenderingTests {
         assertEquals(400, request("/graph?concept=%2fother").statusCode());
         var connections = request("/concepts/dpll-algorithm?view=connections");
         assertEquals(200, connections.statusCode());
-        assertTrue(connections.body().contains("section section-current"));
+        assertTrue(connections.body().contains("article-section section-current"));
         assertTrue(connections.body().contains("aria-current=\"page\">Connections"));
-        assertTrue(connections.body().contains("incoming"));
+        assertTrue(connections.body().matches("(?s).*>Unit propagation</a>\\s*<span>uses</span>"
+                + "\\s*<span>DPLL algorithm</span>.*"));
     }
 
     private static String encode(String value) {

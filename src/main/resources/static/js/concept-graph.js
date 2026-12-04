@@ -10,6 +10,7 @@
   const layer = document.querySelector("#graph-layer");
   const domain = document.querySelector("#graph-domain");
   const predicate = document.querySelector("#graph-predicate");
+  const direction = document.querySelector("#graph-direction");
   const width = 900;
   const height = 650;
   const maxNodes = 200;
@@ -38,8 +39,19 @@
     return item;
   }
 
+  const predicateReadings = new Map([
+    ["http://www.w3.org/2004/02/skos/core#broader", "has broader concept"],
+    ["http://www.w3.org/2004/02/skos/core#narrower", "has narrower concept"],
+    ["http://www.w3.org/2004/02/skos/core#related", "is associated with"],
+    ["http://www.w3.org/2004/02/skos/core#exactMatch", "matches across schemes"],
+    ["http://www.w3.org/2004/02/skos/core#closeMatch", "closely matches across schemes"],
+    ["https://curricula.live/id/formal-sciences/vocab/partOf", "is part of"],
+    ["https://curricula.live/id/formal-sciences/vocab/implementedBy", "is implemented by"],
+  ]);
+
   function iriLabel(iri) {
-    return iri.split(/[/#]/).at(-1)?.replaceAll("-", " ") || iri;
+    return predicateReadings.get(iri) || iri.split(/[/#]/).at(-1)
+      ?.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ") || iri;
   }
 
   function nodeLabel(iri) {
@@ -223,7 +235,7 @@
         const path = edgePath(edge, points, lane);
         const group = svgElement("g", { class: "graph-statement", "data-edge": key });
         const title = svgElement("title");
-        title.textContent = edge.predicate;
+        title.textContent = nodeLabel(edge.subject) + " " + iriLabel(edge.predicate) + " " + nodeLabel(edge.object);
         group.append(title, svgElement("path", { d: path.path, class: "graph-edge-hit" }),
           svgElement("path", { d: path.path, class: "graph-edge graph-" + edge.kind, "marker-end": "url(#arrowhead)" }));
         const label = svgElement("text", {
@@ -318,8 +330,9 @@
     const list = html("ul", "", "graph-statement-list");
     for (const edge of statements) {
       const outgoing = edge.subject === iri;
-      const adjacent = outgoing ? edge.object : edge.subject;
-      const text = (outgoing ? "→ " : "← ") + iriLabel(edge.predicate) + " · " + nodeLabel(adjacent);
+      if (direction.value !== "all" && direction.value !== (outgoing ? "outgoing" : "incoming")) continue;
+      const text = (outgoing ? "Outgoing · " : "Incoming · ")
+        + nodeLabel(edge.subject) + " " + iriLabel(edge.predicate) + " " + nodeLabel(edge.object);
       const button = html("button", text);
       button.type = "button";
       button.addEventListener("click", () => {
@@ -330,7 +343,7 @@
       item.append(button);
       list.append(item);
     }
-    inspector.append(heading, list);
+    inspector.append(heading, list.children.length ? list : html("p", "No visible statements in this direction."));
   }
 
   function showEdge(edge) {
@@ -415,8 +428,24 @@
     updateCamera();
   }
 
+  direction.addEventListener("change", () => {
+    if (selection?.node) select(selection);
+  });
   document.querySelector("#graph-zoom-in").addEventListener("click", () => zoom(1.25));
   document.querySelector("#graph-zoom-out").addEventListener("click", () => zoom(0.8));
+  document.querySelector("#graph-fit").addEventListener("click", () => {
+    if (!canvas) return;
+    const bounds = canvas.getBBox();
+    if (!bounds.width || !bounds.height) return;
+    const margin = 24;
+    const scale = Math.min(4, (width - 2 * margin) / bounds.width, (height - 2 * margin) / bounds.height);
+    camera = {
+      x: width / 2 - (bounds.x + bounds.width / 2) * scale,
+      y: height / 2 - (bounds.y + bounds.height / 2) * scale,
+      scale,
+    };
+    updateCamera();
+  });
   document.querySelector("#graph-reset").addEventListener("click", () => {
     camera = { x: 0, y: 0, scale: 1 };
     updateCamera();

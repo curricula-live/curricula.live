@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.net.URI;
 import java.util.List;
 import live.curricula.web.catalog.CatalogClient;
+import live.curricula.web.catalog.ConceptArticle;
+import live.curricula.web.catalog.ConceptSummary;
 import live.curricula.web.catalog.Evidence;
 import live.curricula.web.catalog.GraphArchive;
 import live.curricula.web.catalog.Neighborhood;
@@ -112,45 +114,107 @@ public class PagesController {
     public String concept(@PathVariable String slug, @RequestParam(defaultValue = "overview") String view,
                           Model model, HttpServletResponse response) {
         model.addAttribute("slug", slug);
-        String activeView = switch (view) {
-            case "connections", "curriculum", "pedagogical" -> view;
-            default -> "overview";
-        };
-        model.addAttribute("activeView", activeView);
-        model.addAttribute("connectionsView", "connections".equals(activeView));
-        model.addAttribute("definitions", List.of());
-        model.addAttribute("documentationUnavailable", false);
-        model.addAttribute("concept", null);
-        model.addAttribute("relations", List.of());
-        model.addAttribute("evidence", List.of());
         model.addAttribute("unavailable", false);
+        ConceptSummary concept;
         try {
-            var resolved = client.concept(slug);
-            model.addAttribute("concept", resolved);
-            if (resolved != null && ("curriculum".equals(activeView) || "pedagogical".equals(activeView))) {
-                addEducation(resolved.iri(), model);
-            }
-            if ("overview".equals(activeView) || "connections".equals(activeView)) {
-                model.addAttribute("relations", client.relationships(slug, "all"));
-                model.addAttribute("evidence", client.provenance(slug));
-            }
-            if ("overview".equals(activeView) || "pedagogical".equals(activeView)) {
-                try {
-                    var documentation = client.documentation(slug);
-                    if (documentation != null && documentation.definitions() != null) {
-                        model.addAttribute("definitions", documentation.definitions());
-                    }
-                } catch (RestClientException exception) {
-                    model.addAttribute("documentationUnavailable", true);
-                }
-            }
+            concept = client.concept(slug);
         } catch (HttpClientErrorException.NotFound exception) {
-            response.setStatus(HttpStatus.NOT_FOUND.value());
+            response.setStatus(404);
+            return "concept";
         } catch (RestClientException exception) {
             model.addAttribute("unavailable", true);
-            response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
+            response.setStatus(503);
+            return "concept";
         }
+        populateArticle(concept, slug, view, model);
         return "concept";
+    }
+
+    private void populateArticle(ConceptSummary concept, String slug, String view, Model model) {
+        model.addAttribute("concept", concept);
+        if (concept == null) return;
+        String activeView = switch (view) {
+            case "connections", "curriculum", "pedagogical", "provenance" -> view;
+            default -> "overview";
+        };
+        String iri = concept.iri();
+        model.addAttribute("overviewUrl", articleUrl(slug, iri, "overview"));
+        model.addAttribute("connectionsUrl", articleUrl(slug, iri, "connections"));
+        model.addAttribute("provenanceUrl", articleUrl(slug, iri, "provenance"));
+        model.addAttribute("graphUrl", slug == null
+                ? UriComponentsBuilder.fromPath("/graph/by-iri").queryParam("iri", "{iri}")
+                        .encode().buildAndExpand(iri).toUriString()
+                : UriComponentsBuilder.fromPath("/concepts/{slug}/graph").encode().buildAndExpand(slug).toUriString());
+        model.addAttribute("activeView", activeView);
+        model.addAttribute("definitions", List.of());
+        model.addAttribute("scientificStatements", List.of());
+        model.addAttribute("otherStatements", List.of());
+        model.addAttribute("mappings", List.of());
+        model.addAttribute("derivations", List.of());
+        model.addAttribute("evidence", List.of());
+
+        articleSection(model, () -> {
+            var documentation = slug == null ? client.documentationByIri(iri) : client.documentation(slug);
+            if (documentation != null) {
+                model.addAttribute("definitions", documentation.definitions());
+                model.addAttribute("aliases", documentation.aliases());
+                model.addAttribute("subjects", documentation.subjects());
+            }
+        });
+        if ("overview".equals(activeView) || "connections".equals(activeView)) {
+            articleSection(model, () -> {
+                var relationships = slug == null ? client.relationshipsByIri(iri) : client.relationships(slug, "all");
+                var statements = ConceptArticle.statements(concept, relationships);
+                model.addAttribute("scientificStatements", statements.stream()
+                        .filter(statement -> "scientific".equals(statement.assertion().kind())).toList());
+                model.addAttribute("mappings", statements.stream()
+                        .filter(statement -> "mapping".equals(statement.assertion().kind())).toList());
+                model.addAttribute("otherStatements", statements.stream()
+                        .filter(statement -> !"scientific".equals(statement.assertion().kind())
+                                && !"mapping".equals(statement.assertion().kind())).toList());
+                model.addAttribute("relationshipsAtLimit", relationships.size() >= 100);
+            });
+        }
+        if ("connections".equals(activeView)) {
+            articleSection(model, () -> {
+                var neighborhood = slug == null
+                        ? client.neighborhoodByIri(iri, 2, "asserted", "taxonomy", "", ConceptArticle.BROADER)
+                        : client.neighborhood(slug, 2, "asserted", "taxonomy", "", ConceptArticle.BROADER);
+                model.addAttribute("derivations", ConceptArticle.derive(concept, neighborhood));
+                model.addAttribute("derivationsTruncated", neighborhood != null && neighborhood.truncated());
+            });
+        }
+        if ("overview".equals(activeView) && iri.startsWith("https://curricula.live/id/formal-sciences/concept/")) {
+            var summary = client.formalSummary(iri);
+            if (summary != null && summary.result() != null
+                    && "AVAILABLE".equals(summary.result().availability())
+                    && iri.equals(summary.result().concept()) && summary.result().reviewedAlignments() > 0) {
+                model.addAttribute("formalSummary", summary.result());
+            }
+        }
+        if ("curriculum".equals(activeView) || "pedagogical".equals(activeView) || "overview".equals(activeView)) {
+            addEducation(iri, model);
+        }
+        if ("provenance".equals(activeView)) {
+            articleSection(model, () -> model.addAttribute("evidence",
+                    slug == null ? client.provenanceByIri(iri) : client.provenance(slug)));
+        }
+    }
+
+    private static String articleUrl(String slug, String iri, String view) {
+        var path = slug == null
+                ? UriComponentsBuilder.fromPath("/concepts/by-iri").queryParam("iri", "{key}")
+                : UriComponentsBuilder.fromPath("/concepts/{key}");
+        if (!"overview".equals(view)) path.queryParam("view", view);
+        return path.encode().buildAndExpand(slug == null ? iri : slug).toUriString();
+    }
+
+    private void articleSection(Model model, Runnable load) {
+        try {
+            load.run();
+        } catch (RestClientException exception) {
+            model.addAttribute("articleSectionUnavailable", true);
+        }
     }
 
     @GetMapping(value = "/graph", params = "!concept")
@@ -197,10 +261,11 @@ public class PagesController {
     }
 
     @GetMapping("/concepts/by-iri")
-    public String canonicalConcept(@RequestParam String iri, Model model, HttpServletResponse response) {
+    public String canonicalConcept(@RequestParam String iri, @RequestParam(defaultValue = "overview") String view,
+                                   Model model, HttpServletResponse response) {
         addCanonical(iri, model, response);
-        if (model.getAttribute("concept") != null) addEducation(iri, model);
-        return "canonical-concept";
+        populateArticle((ConceptSummary) model.getAttribute("concept"), null, view, model);
+        return "concept";
     }
 
     private void addCanonical(String iri, Model model, HttpServletResponse response) {

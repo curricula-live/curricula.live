@@ -1,91 +1,113 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title th:text="|Concept — ${slug} — curricula.live|">Concept</title>
-<link rel="stylesheet" href="/css/site.css"><script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script></head>
-<body><div th:replace="~{fragments/header :: header}"></div>
-<main id="content" tabindex="-1" class="container">
-<a href="/search">Back to search</a>
-<p th:if="${unavailable}" class="notice" role="status">The validated knowledge service is currently unavailable.</p>
-<p th:if="${concept == null and !unavailable}" class="notice">Concept not found.</p>
-<article th:if="${concept != null}">
-  <p class="eyebrow">Canonical concept</p>
-  <h1 th:text="${concept.label}">Concept label</h1>
-  <p class="iri" th:text="${concept.iri}">IRI</p>
-  <nav class="concept-nav" aria-label="Concept views">
-    <a th:href="@{/concepts/{slug}(slug=${slug})}" th:attr="aria-current=${activeView == 'overview' ? 'page' : null}">Overview</a>
-    <a th:href="@{/concepts/{slug}(slug=${slug},view='connections')}" th:attr="aria-current=${connectionsView ? 'page' : null}">Connections</a>
-    <a th:href="@{/concepts/{slug}(slug=${slug},view='curriculum')}" th:attr="aria-current=${activeView == 'curriculum' ? 'page' : null}">Curriculum</a>
-    <a th:href="@{/concepts/{slug}(slug=${slug},view='pedagogical')}" th:attr="aria-current=${activeView == 'pedagogical' ? 'page' : null}">Pedagogical</a>
-    <a th:href="@{/concepts/{slug}/evidence(slug=${slug})}">Browse citations</a>
-    <a th:href="@{/concepts/{slug}/graph(slug=${slug})}">Explore relationship graph</a>
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title th:text="${concept == null ? 'Concept — curricula.live' : concept.label + ' — curricula.live'}">Concept — curricula.live</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
+  <script defer src="/js/concept-math.js"></script>
+</head>
+<body class="concept-page">
+<header th:replace="~{fragments/header :: siteHeader}"></header>
+<main id="content" tabindex="-1" class="container article-container">
+  <nav class="article-breadcrumb" aria-label="Breadcrumb"><a href="/search?category=concepts">Concepts</a>
+    <span th:each="subject : ${subjects}" th:text="${subject.label}">Subject</span>
   </nav>
-  <section class="section" th:if="${activeView == 'overview' || activeView == 'pedagogical'}">
-    <h2>Definitions</h2>
-    <p th:if="${documentationUnavailable}" role="status">Definitions are temporarily unavailable.</p>
-    <p th:if="${!documentationUnavailable && definitions.isEmpty()}">The active publication has no recorded definition for this concept.</p>
-    <ul class="results" th:unless="${definitions.isEmpty()}">
-      <li th:each="definition : ${definitions}" th:lang="${definition.language.isEmpty() ? null : definition.language}"
-          th:text="${definition.text}">Definition</li>
+  <p th:if="${unavailable}" class="notice" role="status">The knowledge service is temporarily unavailable.</p>
+  <p th:if="${concept == null and !unavailable}" class="notice">Concept not found.</p>
+  <article th:if="${concept != null}">
+    <h1 th:text="${concept.label}">Concept label</h1>
+    <ul class="article-aliases" aria-label="Alternative terminology" th:if="${aliases != null and !aliases.isEmpty()}">
+      <li th:each="alias : ${aliases}" th:text="${alias.text}" th:lang="${alias.language ?: null}">Alternative name</li>
     </ul>
-  </section>
-<section class="section formal-section" id="formal-knowledge" th:if="${concept.iri.startsWith('https://curricula.live/id/formal-sciences/concept/')}">
-    <h2>Formal knowledge</h2>
-    <p>Explore reviewed formal definitions, implementations and recorded theorem statements.</p>
-    <a class="button" th:href="@{/formal/evidence(concept=${concept.iri})}"
-       th:attr="hx-get=@{/formal/evidence(concept=${concept.iri})}" hx-target="#formal-knowledge" hx-swap="outerHTML">Inspect formal evidence</a>
-  </section>
-  <section class="section" th:if="${activeView == 'curriculum'}">
-    <h2>Curriculum</h2>
-    <div th:replace="~{fragments/education :: curriculum}"></div>
-  </section>
-  <section class="section" th:if="${activeView == 'pedagogical'}">
-    <h2>Pedagogical</h2>
-    <div th:replace="~{fragments/education :: pedagogy}"></div>
-    <p><a th:href="@{/concepts/{slug}/evidence(slug=${slug})}">Review the recorded citations</a> for source material.</p>
-  </section>
-  <th:block th:if="${activeView == 'overview' || connectionsView}">
-  <section class="section" id="connections" th:classappend="${connectionsView} ? 'section-current'">
-    <h2>Scientific relationships</h2>
-    <p>Recorded directional scientific assertions; these are not derived from taxonomic proximity.</p>
-    <ul class="relation-list">
-      <li th:each="r : ${relations}" th:if="${r.kind == 'scientific'}">
-        <span class="tag" th:text="${r.graph}">asserted</span>
-        <span class="tag" th:text="${r.direction}">outgoing</span>
-        <span><strong th:text="${r.direction == 'incoming' ? r.objectLabel : concept.label}">Subject</strong>
-          <span aria-hidden="true"> → </span>
-          <strong th:text="${r.direction == 'incoming' ? concept.label : r.objectLabel}">Object</strong></span>
-        <span class="iri" th:text="${r.predicate}">predicate</span>
-      </li>
-    </ul>
-  </section>
-  <section class="section">
-    <h2>Taxonomy and other recorded links</h2>
-    <ul class="relation-list">
-      <li th:each="r : ${relations}" th:if="${r.kind != 'scientific'}">
-        <span class="tag" th:text="${r.kind}">kind</span>
-        <span class="tag" th:text="${r.graph}">graph</span>
-        <span class="tag" th:text="${r.direction}">direction</span>
-        <span th:text="${r.predicate}">predicate</span>
-        <span th:text="${r.objectLabel}">related resource</span>
-      </li>
-    </ul>
-  </section>
-  <section class="section">
-    <h2>Provenance and supporting evidence</h2>
-    <p>Reified statements and source witnesses from the provenance graph.</p>
-    <ul class="relation-list">
-      <li th:each="e : ${evidence}">
-        <strong class="iri" th:text="${e.assertionIri}">Assertion</strong>
-        <span class="iri" th:text="${e.predicate}">Predicate</span>
-        <span class="iri" th:if="${e.object != null}" th:text="|Object: ${e.object}|"></span>
-        <span class="iri" th:if="${e.source != null}" th:text="|Source: ${e.source}|"></span>
-        <span class="iri" th:if="${e.witness != null}" th:text="|Witness: ${e.witness}|"></span>
-        <span class="iri" th:if="${e.identifier != null}" th:text="|Identifier: ${e.identifier}|"></span>
-      </li>
-    </ul>
-  </section>
-  </th:block>
-</article>
-</main><div th:replace="~{fragments/footer :: footer}"></div>
-</body></html>
+    <div class="article-definitions" id="definitions" th:unless="${definitions.isEmpty()}">
+      <p th:each="definition : ${definitions}" data-math th:text="${definition.text}"
+         th:lang="${definition.language ?: null}">Definition</p>
+    </div>
+
+    <nav class="article-nav" aria-label="Concept views">
+      <a th:href="${overviewUrl}" th:attr="aria-current=${activeView == 'overview' ? 'page' : null}">Overview</a>
+      <a th:href="${connectionsUrl}" th:attr="aria-current=${activeView == 'connections' ? 'page' : null}">Connections</a>
+      <a th:href="${graphUrl}">Explore relationship graph</a>
+    </nav>
+
+    <p th:if="${articleSectionUnavailable}" class="article-note" role="status">Some concept information is temporarily unavailable.</p>
+    <th:block th:with="limit=${activeView == 'overview' ? 8 : 100}">
+      <section th:unless="${scientificStatements.isEmpty()}" id="connections" class="article-section"
+               th:classappend="${activeView == 'connections'} ? 'section-current'">
+        <h2>Scientific characterisation</h2>
+        <ol th:replace="~{fragments/concept-statements :: list(${scientificStatements}, ${limit})}"></ol>
+      </section>
+      <section th:unless="${otherStatements.isEmpty()}" class="article-section">
+        <h2>Classification and related concepts</h2>
+        <ol th:replace="~{fragments/concept-statements :: list(${otherStatements}, ${limit})}"></ol>
+      </section>
+      <a th:if="${activeView == 'overview' and (scientificStatements.size() > limit or otherStatements.size() > limit)}"
+         th:href="${connectionsUrl}">See recorded relationships</a>
+      <p class="article-note" th:if="${activeView == 'connections' and relationshipsAtLimit}">Showing up to 100 relationships. Use the graph to narrow the results.</p>
+    </th:block>
+
+    <section class="article-section" th:unless="${derivations.isEmpty()}">
+      <h2>Derived taxonomy</h2>
+      <p class="article-note">These broader connections follow from two asserted SKOS broader relations. They describe the classification.</p>
+      <ol class="article-statements">
+        <li th:each="derivation : ${derivations}">
+          <span th:text="${concept.label}"></span> has a broader concept through the hierarchy,
+          <a th:href="@{/concepts/by-iri(iri=${derivation.broader})}" th:text="${derivation.label}"></a>.
+          <details><summary>Derivation premises</summary>
+            <ol>
+              <li><span th:replace="~{fragments/concept-statements :: statement(${derivation.first})}"></span>
+                <small class="iri" th:text="${derivation.first.assertion.graphIri}"></small></li>
+              <li><span th:replace="~{fragments/concept-statements :: statement(${derivation.second})}"></span>
+                <small class="iri" th:text="${derivation.second.assertion.graphIri}"></small></li>
+            </ol>
+            <p class="article-note">Rule applied. SKOS broader entails broader transitive, and broader transitive composes transitively.</p>
+          </details>
+        </li>
+      </ol>
+    </section>
+    <p class="article-note" th:if="${derivationsTruncated}">The bounded taxonomy search reached its result limit.</p>
+
+    <section class="article-section" id="formal-knowledge" th:if="${formalSummary != null}">
+      <h2>Formal evidence</h2>
+      <p th:text="|${formalSummary.reviewedAlignments} reviewed alignments across ${formalSummary.distinctDeclarations} formal declarations.|"></p>
+      <a th:href="@{/formal/evidence(concept=${concept.iri})}"
+         th:attr="hx-get=@{/formal/evidence(concept=${concept.iri})}" hx-target="#formal-knowledge" hx-swap="outerHTML">Inspect formal evidence</a>
+    </section>
+
+    <div th:replace="~{fragments/education :: education}"></div>
+
+    <section class="article-section" th:if="${activeView == 'provenance' and !evidence.isEmpty()}">
+      <h2>Provenance</h2>
+      <p th:if="${!evidence.isEmpty()}" class="article-note">Recorded outgoing assertion witnesses, up to 100 results.</p>
+      <details th:each="item : ${evidence}">
+        <summary th:text="${item.identifier ?: item.assertionIri}">Assertion</summary>
+        <dl class="article-metadata">
+          <dt>Assertion</dt><dd th:text="${item.assertionIri}"></dd>
+          <dt>Predicate</dt><dd th:text="${item.predicate}"></dd>
+          <dt th:if="${item.object != null}">Object</dt><dd th:if="${item.object != null}" th:text="${item.object}"></dd>
+          <dt th:if="${item.source != null}">Source</dt><dd th:if="${item.source != null}" th:text="${item.source}"></dd>
+          <dt th:if="${item.witness != null}">Witness</dt><dd th:if="${item.witness != null}" th:text="${item.witness}"></dd>
+        </dl>
+      </details>
+    </section>
+
+    <details class="article-technical">
+      <summary>Sources and concept identity</summary>
+      <p class="iri" th:text="${concept.iri}">Canonical identity</p>
+      <div th:unless="${mappings.isEmpty()}">
+        <h3>Source mappings</h3>
+        <ol th:replace="~{fragments/concept-statements :: list(${mappings}, 100)}"></ol>
+      </div>
+      <ul>
+        <li th:if="${slug != null}"><a th:href="@{/concepts/{slug}/evidence(slug=${slug})}">Browse citations</a></li>
+        <li th:unless="${activeView == 'provenance'}"><a
+            th:href="${provenanceUrl}">Inspect provenance</a></li>
+        <li th:if="${activeView == 'provenance' and slug == null}"><a th:href="@{/evidence}">Browse publication sources</a></li>
+      </ul>
+    </details>
+  </article>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+</body>
+</html>

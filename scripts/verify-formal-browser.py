@@ -68,6 +68,14 @@ def main():
     try:
         for slug in SLUGS:
             started=time.perf_counter();b.go(web+"/concepts/"+slug)
+            expected=[a for a in data["alignments"] if a["concept"]==BASE+slug]
+            if not expected:
+                assert not b.execute("return !!document.querySelector('#formal-knowledge')")
+                b.go(web+route("/formal/evidence", concept=BASE+slug))
+                assert b.execute("return document.querySelector('#formal-knowledge').innerText").find(
+                    "does not establish that no formalization exists elsewhere") >= 0
+                passed("Sparse concept omits formal section", slug=slug)
+                continue
             assert b.execute("return !!document.querySelector('#formal-knowledge a')")
             if not b.execute("return typeof htmx !== 'undefined'"):
                 if not args.htmx:raise AssertionError("CDN HTMX unavailable; supply exact pinned asset")
@@ -79,7 +87,6 @@ def main():
             b.execute("window.__samePage=1;window.__swaps=0;document.body.addEventListener('htmx:afterSwap',()=>window.__swaps++);")
             b.click("#formal-knowledge a")
             b.until("return window.__swaps > 0 && window.__samePage === 1")
-            expected=[a for a in data["alignments"] if a["concept"]==BASE+slug]
             actual=b.execute("return [...document.querySelectorAll('#formal-knowledge .formal-list li a')].map(a=>({href:a.href,name:a.textContent}))")
             assert {parse_qs(urlsplit(a["href"]).query)["revision"][0] for a in actual}=={a["revision_id"] for a in expected},slug
             text=b.execute("return document.querySelector('#formal-knowledge').innerText")

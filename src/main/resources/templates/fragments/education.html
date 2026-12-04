@@ -1,36 +1,31 @@
-<!doctype html>
-<html xmlns:th="http://www.thymeleaf.org"><body>
-<div th:fragment="curriculum">
-  <p th:if="${educationUnavailable}" role="status">Educational sources are temporarily unavailable.</p>
-  <p th:if="${educationUnavailable != true && (education == null || !education.available)}">Curriculum mappings and prerequisites require published, reviewed data.</p>
-  <th:block th:if="${education != null && education.available}">
-    <h3>Published prerequisites</h3>
-    <p th:if="${education.prerequisites.isEmpty()}">The active educational publications record no prerequisites for this concept.</p>
-    <ul th:unless="${education.prerequisites.isEmpty()}" class="results">
-      <li th:each="item : ${education.prerequisites}">
-        <a th:href="@{/concepts/by-iri(iri=${item.value})}" class="iri" th:text="${item.value}">Prerequisite</a>
-        <span class="iri" th:text="${item.graphIri}">Source graph</span>
-      </li>
-    </ul>
-    <h3>Published curriculum mappings</h3>
-    <p th:if="${education.curriculumMappings.isEmpty()}">The active educational publications record no mappings for this concept.</p>
-    <ul th:unless="${education.curriculumMappings.isEmpty()}" class="results">
-      <li th:each="item : ${education.curriculumMappings}">
-        <span class="iri" th:text="${item.value}">Curriculum IRI</span>
-        <span class="iri" th:text="${item.graphIri}">Source graph</span>
-      </li>
-    </ul>
-    <p th:if="${education.truncated}">Only the first 100 records per category are shown.</p>
-  </th:block>
-</div>
-<div th:fragment="pedagogy">
-  <p th:if="${educationUnavailable}" role="status">Educational sources are temporarily unavailable.</p>
-  <p th:if="${educationUnavailable != true && (education == null || education.teachingNotes.isEmpty())}">Teacher-facing notes for this concept have yet to be published.</p>
-  <ul class="results" th:if="${education != null && !education.teachingNotes.isEmpty()}">
-    <li th:each="item : ${education.teachingNotes}">
-      <span th:lang="${item.language.isEmpty() ? null : item.language}" th:text="${item.value}">Teaching note</span>
-      <span class="iri" th:text="${item.graphIri}">Source graph</span>
-    </li>
-  </ul>
-</div>
-</body></html>
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="education">
+  <p th:if="${educationUnavailable}" class="article-note" role="status">Educational sources are temporarily unavailable.</p>
+  <section class="article-section" th:if="${education != null and education.available and
+      ((education.prerequisites != null and !education.prerequisites.isEmpty()) or
+       (education.curriculumMappings != null and !education.curriculumMappings.isEmpty()) or
+       (education.teachingNotes != null and !education.teachingNotes.isEmpty()))}">
+    <h2>Educational perspectives</h2>
+    <section th:if="${education.prerequisites != null and !education.prerequisites.isEmpty()}">
+      <h3>Prerequisites</h3>
+      <ul><li th:each="item : ${education.prerequisites}">
+        <a th:href="@{/concepts/by-iri(iri=${item.value})}" th:text="${item.label ?: item.value}">Prerequisite</a>
+        <details><summary>Source</summary><span class="iri" th:text="${item.graphIri}"></span></details>
+      </li></ul>
+    </section>
+    <section th:if="${education.curriculumMappings != null and !education.curriculumMappings.isEmpty()}">
+      <h3>Curriculum mappings</h3>
+      <ul><li th:each="item : ${education.curriculumMappings}">
+        <span th:text="${item.label ?: item.value}"></span>
+        <details><summary>Source</summary><span class="iri" th:text="${item.graphIri}"></span></details>
+      </li></ul>
+    </section>
+    <section th:if="${education.teachingNotes != null and !education.teachingNotes.isEmpty()}">
+      <h3>Teaching notes</h3>
+      <ul><li th:each="item : ${education.teachingNotes}">
+        <span data-math th:lang="${item.language ?: null}" th:text="${item.value}"></span>
+        <details><summary>Source</summary><span class="iri" th:text="${item.graphIri}"></span></details>
+      </li></ul>
+    </section>
+    <p th:if="${education.truncated}" class="article-note">Showing up to 100 records per category.</p>
+  </section>
+</th:block>

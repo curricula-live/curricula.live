@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Concept graph — curricula.live</title>
 <link rel="stylesheet" href="/css/site.css"><script src="/js/concept-graph.js" defer></script></head>
-<body><div th:replace="~{fragments/header :: header}"></div>
+<body><div th:replace="~{fragments/header :: siteHeader}"></div>
 <main id="content" tabindex="-1" class="container graph-page">
 <a th:if="${slug != null}" th:href="@{/concepts/{slug}(slug=${slug})}">Back to concept</a>
 <a th:if="${iri != null}" th:href="@{/concepts/by-iri(iri=${iri})}">Back to concept</a>
@@ -38,6 +38,7 @@
       <div class="graph-camera" role="group" aria-label="Graph view controls">
         <button type="button" id="graph-zoom-in" aria-label="Zoom in">+</button>
         <button type="button" id="graph-zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="graph-fit">Fit to view</button>
         <button type="button" id="graph-reset">Reset view</button>
       </div>
       <svg id="concept-graph" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 650"
@@ -45,8 +46,17 @@
       <p id="graph-help">Drag the background to pan, or focus the diagram and use the arrow keys. Select a node or statement to inspect it.</p>
       <noscript><p>JavaScript is required to explore the diagram. The concept page lists recorded relationships and evidence.</p></noscript>
     </div>
-    <section id="graph-inspector" aria-label="Selected graph item" aria-live="polite"></section>
+    <div>
+      <label>Direction in selected node’s statement list
+        <select id="graph-direction">
+          <option value="all">Incoming and outgoing</option>
+          <option value="incoming">Incoming</option>
+          <option value="outgoing">Outgoing</option>
+        </select>
+      </label>
+      <section id="graph-inspector" aria-label="Selected graph item" aria-live="polite"></section>
+    </div>
   </div>
 </div>
-</main><div th:replace="~{fragments/footer :: footer}"></div>
+</main><div th:replace="~{fragments/footer :: siteFooter}"></div>
 </body></html>

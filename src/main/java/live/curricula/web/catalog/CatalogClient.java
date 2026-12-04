@@ -17,7 +17,8 @@ public class CatalogClient {
     private final RestClient client;
 
     public CatalogClient(@Value("${curricula.api.base-url:http://localhost:8081}") String origin) {
-        var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+        var http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(2)).build();
         var requests = new JdkClientHttpRequestFactory(http);
         requests.setReadTimeout(Duration.ofSeconds(7));
         client = RestClient.builder().baseUrl(origin).requestFactory(requests).build();
@@ -41,6 +42,20 @@ public class CatalogClient {
         var result = client.get().uri(builder -> builder.path("/api/v1/concepts/{slug}/relationships")
                 .queryParam("graph", layer).build(slug))
                 .retrieve().body(new ParameterizedTypeReference<List<Relationship>>() {});
+        return result == null ? List.of() : result;
+    }
+
+    public List<Relationship> relationshipsByIri(String iri) {
+        var result = client.get().uri(builder -> builder.path("/api/v1/concepts/by-iri/relationships")
+                .queryParam("iri", "{iri}").build(iri)).retrieve()
+                .body(new ParameterizedTypeReference<List<Relationship>>() {});
+        return result == null ? List.of() : result;
+    }
+
+    public List<Evidence> provenanceByIri(String iri) {
+        var result = client.get().uri(builder -> builder.path("/api/v1/concepts/by-iri/provenance")
+                .queryParam("iri", "{iri}").build(iri)).retrieve()
+                .body(new ParameterizedTypeReference<List<Evidence>>() {});
         return result == null ? List.of() : result;
     }
 
@@ -110,6 +125,11 @@ public class CatalogClient {
     public ConceptDocumentation documentation(String slug) {
         return client.get().uri("/api/v1/concepts/{slug}/documentation", slug)
                 .retrieve().body(ConceptDocumentation.class);
+    }
+
+    public ConceptDocumentation documentationByIri(String iri) {
+        return client.get().uri(builder -> builder.path("/api/v1/concepts/by-iri/documentation")
+                .queryParam("iri", "{iri}").build(iri)).retrieve().body(ConceptDocumentation.class);
     }
 
     public Scholarly.Page<Scholarly.Source> sources(int offset, String publication) {

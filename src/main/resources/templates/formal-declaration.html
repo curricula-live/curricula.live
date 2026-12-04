@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Formal declaration — curricula.live</title><link rel="stylesheet" href="/css/site.css"></head>
-<body><div th:replace="~{fragments/header :: header}"></div>
+<body><div th:replace="~{fragments/header :: siteHeader}"></div>
 <main id="content" class="container" tabindex="-1">
 <a href="/search">Explore concepts</a>
 <p class="eyebrow">Exact formal declaration</p>
@@ -55,4 +55,4 @@
   </section>
   <p th:if="${nativeOnly}">Dependency traversal is not available for this native-only declaration in the bounded local lookup.</p>
 </article>
-</main><div th:replace="~{fragments/footer :: footer}"></div></body></html>
+</main><div th:replace="~{fragments/footer :: siteFooter}"></div></body></html>

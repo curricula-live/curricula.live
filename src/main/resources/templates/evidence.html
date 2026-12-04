@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Scholarly evidence — curricula.live</title><link rel="stylesheet" href="/css/site.css"></head>
 <body>
-<div th:replace="~{fragments/header :: header}"></div>
+<div th:replace="~{fragments/header :: siteHeader}"></div>
 <main id="content" tabindex="-1" class="container">
   <h1>Scholarly evidence</h1>
   <form th:if="${listing && availableProducers != null && availableProducers.size() > 1}" action="/evidence" method="get">
@@ -64,5 +64,5 @@
     </nav>
   </th:block>
 </main>
-<div th:replace="~{fragments/footer :: footer}"></div>
+<div th:replace="~{fragments/footer :: siteFooter}"></div>
 </body></html>
