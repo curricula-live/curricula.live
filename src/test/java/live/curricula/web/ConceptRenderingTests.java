@@ -10,6 +10,8 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import live.curricula.web.catalog.CatalogClient;
+import live.curricula.web.catalog.StructuredKnowledge;
+import live.curricula.web.catalog.ConceptDocumentation;
 import live.curricula.web.catalog.ConceptSummary;
 import live.curricula.web.catalog.Relationship;
 import live.curricula.web.catalog.Evidence;
@@ -60,6 +62,36 @@ class ConceptRenderingTests {
         return http.send(HttpRequest.newBuilder(
                 URI.create("http://localhost:" + port + route)).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test void rendersOnlyPublicationBoundReviewedStructures() throws Exception {
+        String digest = "a".repeat(64);
+        var symbol = new StructuredKnowledge.Expression("symbol", "n", null);
+        var number = new StructuredKnowledge.Expression("number", "0", null);
+        var condition = new StructuredKnowledge.Expression("ge", null, List.of(symbol, number));
+        var premise = new StructuredKnowledge.Premise(BASE + "assertion/premise", null, condition);
+        var checked = new StructuredKnowledge.Trace("checked", BASE + "rule/example", "Example rule", List.of(premise));
+        var reviewed = new StructuredKnowledge.Entry(BASE + "entry/proposition", "proposition",
+                "Reviewed statement", "<script>fixture</script>", "en", "conditional", "Under the fixture premises.",
+                "published-reviewed", BASE + "source/reviewed", condition, null, checked);
+        var unchecked = new StructuredKnowledge.Entry(BASE + "entry/unverified", "proposition",
+                "Unverified draft fixture", "Draft", "en", "conditional", "Fixture premises.",
+                "published-reviewed", BASE + "source/reviewed", null, null, null);
+        var article = new StructuredKnowledge("curricula-scientific-article/v1", DPLL, digest, List.of(reviewed, unchecked));
+        when(api.documentation("dpll-algorithm")).thenReturn(
+                new ConceptDocumentation(DPLL, List.of(), List.of(), List.of(), digest, article));
+
+        String html = request("/concepts/dpll-algorithm").body();
+        assertTrue(html.contains("Derived propositions"));
+        assertTrue(html.contains("Example rule"));
+        assertTrue(html.contains("(n ≥ 0)"));
+        assertTrue(html.contains("&lt;script&gt;fixture&lt;/script&gt;"));
+        assertFalse(html.contains("Unverified draft fixture"));
+
+        when(api.documentation("dpll-algorithm")).thenReturn(
+                new ConceptDocumentation(DPLL, List.of(), List.of(), List.of(), "b".repeat(64), article));
+        html = request("/concepts/dpll-algorithm").body();
+        assertFalse(html.contains("Derived propositions"));
     }
 
     @Test void rendersRealScientificAndProvenanceFields() throws Exception {

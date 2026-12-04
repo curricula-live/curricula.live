@@ -147,6 +147,7 @@ public class PagesController {
                 : UriComponentsBuilder.fromPath("/concepts/{slug}/graph").encode().buildAndExpand(slug).toUriString());
         model.addAttribute("activeView", activeView);
         model.addAttribute("definitions", List.of());
+        model.addAttribute("structuredSections", List.of());
         model.addAttribute("scientificStatements", List.of());
         model.addAttribute("otherStatements", List.of());
         model.addAttribute("mappings", List.of());
@@ -159,12 +160,18 @@ public class PagesController {
                 model.addAttribute("definitions", documentation.definitions());
                 model.addAttribute("aliases", documentation.aliases());
                 model.addAttribute("subjects", documentation.subjects());
+                if ("overview".equals(activeView) && iri.equals(documentation.iri())
+                        && documentation.scientificArticle() != null) {
+                    model.addAttribute("structuredSections",
+                            documentation.scientificArticle().sections(iri, documentation.manifestSha256()));
+                }
             }
         });
         if ("overview".equals(activeView) || "connections".equals(activeView)) {
             articleSection(model, () -> {
                 var relationships = slug == null ? client.relationshipsByIri(iri) : client.relationships(slug, "all");
-                var statements = ConceptArticle.statements(concept, relationships);
+                var statements = ConceptArticle.statements(concept, "overview".equals(activeView)
+                        ? ConceptArticle.overviewRelationships(relationships) : relationships);
                 model.addAttribute("scientificStatements", statements.stream()
                         .filter(statement -> "scientific".equals(statement.assertion().kind())).toList());
                 model.addAttribute("mappings", statements.stream()

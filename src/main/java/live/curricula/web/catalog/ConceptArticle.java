@@ -55,6 +55,20 @@ public final class ConceptArticle {
                 }).toList();
     }
 
+    /** The connections view retains both directions and their named graphs. */
+    public static List<Relationship> overviewRelationships(List<Relationship> edges) {
+        record Endpoints(String narrower, String broader) {}
+        Set<Endpoints> assertedBroader = edges.stream()
+                .filter(edge -> BROADER.equals(edge.predicate()) && "asserted".equals(edge.graph()))
+                .map(edge -> new Endpoints(edge.subject(), edge.object()))
+                .collect(Collectors.toSet());
+        return edges.stream()
+                .filter(edge -> !(SKOS.concat("narrower").equals(edge.predicate())
+                        && "inferred".equals(edge.graph())
+                        && assertedBroader.contains(new Endpoints(edge.object(), edge.subject()))))
+                .toList();
+    }
+
     public static List<Derivation> derive(ConceptSummary concept, Neighborhood neighborhood) {
         if (neighborhood == null || !concept.iri().equals(neighborhood.root())
                 || neighborhood.edges() == null) return List.of();
