@@ -1,0 +1,44 @@
+{
+  "publication": {
+    "manifestSha256": "d477f0c4f2401d8ddfba21f12f29e204f172cc2a42b72b72a25b8b817b9af13d",
+    "version": "1.1.0"
+  },
+  "concepts": {
+    "ontomath-pro-e2114": {
+      "definitions": 0,
+      "aliases": 0,
+      "subjects": 1,
+      "median_local_ms": 565.9
+    },
+    "binary-heap": {
+      "definitions": 0,
+      "aliases": 0,
+      "subjects": 1,
+      "median_local_ms": 574.9
+    },
+    "a-star-search": {
+      "definitions": 1,
+      "aliases": 0,
+      "subjects": 1,
+      "median_local_ms": 321.7
+    },
+    "dpll-algorithm": {
+      "definitions": 0,
+      "aliases": 0,
+      "subjects": 1,
+      "median_local_ms": 244.3
+    },
+    "many-one-reduction": {
+      "definitions": 1,
+      "aliases": 0,
+      "subjects": 1,
+      "median_local_ms": 497.8
+    }
+  },
+  "graph": {
+    "depth": 5,
+    "edges": 200,
+    "nodes": 104,
+    "truncated": true
+  }
+}
