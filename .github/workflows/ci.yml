@@ -28,6 +28,9 @@ jobs:
           CURRICULA_TEST_ARCHIVE_PATH: target/graph-archive.json
         run: ./mvnw -B -ntp -e verify
 
+      - name: Verify adaptive neighbourhood model
+        run: node --test scripts/neighborhood-model.test.cjs
+
       - name: Validate isolated deployment configuration
         run: |
           bash -n deploy/staging deploy/package.sh
