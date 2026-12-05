@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teacher Planning — curricula.live</title><link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/planner.css">
+<meta th:if="${_csrf != null}" name="csrf-token" th:content="${_csrf.token}">
+<meta th:if="${_csrf != null}" name="csrf-header" th:content="${_csrf.headerName}">
+</head>
+<body><header th:replace="~{fragments/header :: siteHeader}"></header>
+<main id="content" class="planner-shell" tabindex="-1">
+  <p class="planner-muted"><a href="/">Home</a> / Teacher Planning</p>
+  <div class="planner-heading"><div><h1>Teacher Planning</h1><p>Arrange scientific concepts into an editable course plan.</p></div><div class="planner-actions"><a th:if="${planningEnabled}" href="/teach">Account plans</a><button type="button" data-action="export-json">Export draft</button><button type="button" data-action="print">Print / PDF</button></div></div>
+  <p class="planner-muted">Local draft · saved in this browser, not your account. Curriculum coverage is not inferred.</p>
+  <div id="planner-status" role="status" aria-live="polite"></div>
+  <div class="planner-tabs" role="group" aria-label="Planning views"><button type="button" data-action="view" data-value="sequence">Sequence</button><button type="button" data-action="view" data-value="timeline">Timeline</button><button type="button" data-action="view" data-value="graph">Knowledge pathways</button></div>
+  <section id="planner-summary" class="planner-stats" aria-label="Teaching capacity"></section>
+  <div class="planner-workspace">
+    <aside class="planner-panel planner-library"><h2>Concept library</h2><form id="planner-search"><label for="catalog-query">Search real concepts</label><div class="planner-actions"><input id="catalog-query" required maxlength="160" placeholder="e.g. Boolean logic"><button>Search</button></div></form><div id="catalog-results" aria-live="polite"></div><h3>Collection</h3><div id="planner-collection"></div></aside>
+    <section class="planner-panel planner-center" id="planner-center" aria-label="Teaching plan"></section>
+    <aside class="planner-panel planner-settings"><h2>Planning constraints</h2><form id="planner-settings"><label>Course title<input name="title" maxlength="200" required></label><label>Class / group<input name="group" maxlength="200"></label><label>Qualification / syllabus<input name="syllabus" maxlength="200"></label><label>Start date<input type="date" name="start" required></label><label>End date<input type="date" name="end" required></label><label>Exam date (optional)<input type="date" name="exam"></label><fieldset><legend>Weekly teaching minutes</legend><div id="planner-weekdays"></div><p class="planner-muted">Enter 180 for a triple lesson, or 60 on three different days.</p></fieldset><label>Excluded dates (one YYYY-MM-DD per line)<textarea name="excluded" rows="3"></textarea></label><label>Assessment minutes<input type="number" min="0" max="24000" name="assessment" required></label><label>Revision minutes<input type="number" min="0" max="24000" name="revision" required></label><label>Contingency minutes<input type="number" min="0" max="24000" name="reserve" required></label><button type="submit">Apply settings</button></form><button class="planner-primary" type="button" data-action="generate">Generate plan</button></aside>
+  </div>
+  <section id="planner-print"></section>
+  <dialog id="planner-dialog" aria-labelledby="planner-dialog-title"><form method="dialog"><button class="planner-close" aria-label="Close">×</button></form><h2 id="planner-dialog-title">Lesson detail</h2><div id="planner-dialog-body"></div></dialog>
+</main><footer th:replace="~{fragments/footer :: siteFooter}"></footer><script defer src="/js/planner.js"></script></body></html>

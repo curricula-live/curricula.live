@@ -35,6 +35,35 @@ class Phase3PublicPagesTests {
                 HttpResponse.BodyHandlers.ofString());
     }
 
+    @Test void localPlannerUsesRealCatalogAndKeepsAccountGate() throws Exception {
+        var c = new ConceptSummary("https://curricula.live/id/formal-sciences/concept/variable","variable","Variable");
+        when(api.search("variable")).thenReturn(new SearchResults("variable", List.of(c)));
+        var page = get("/planner");
+        assertEquals(200, page.statusCode());
+        assertTrue(page.body().contains("Local draft"));
+        assertTrue(page.body().contains("csrf-token"));
+        assertTrue(page.body().contains("Knowledge pathways"));
+        assertEquals(403, get("/teach").statusCode());
+        assertTrue(get("/planner/catalog?q=variable").body().contains(c.iri()));
+        assertEquals(400, get("/planner/catalog?q=").statusCode());
+        String token = java.util.regex.Pattern.compile("name=\"csrf-token\" content=\"([^\"]+)\"")
+                .matcher(page.body()).results().findFirst().orElseThrow().group(1);
+        String cookie = page.headers().allValues("Set-Cookie").stream()
+                .filter(x -> x.startsWith("JSESSIONID=")).findFirst().orElseThrow().split(";")[0];
+        String body = """
+                {"start":"2026-09-07","end":"2026-09-14","sessions":[{"weekday":1,"minutes":180}],
+                "excluded":[],"tasks":[{"id":"a","minutes":400}],"locked":[]}
+                """;
+        var req = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/planner/generate"))
+                .header("Content-Type","application/json").header("Cookie",cookie)
+                .POST(HttpRequest.BodyPublishers.ofString(body));
+        assertEquals(403,http.send(req.build(),HttpResponse.BodyHandlers.ofString()).statusCode());
+        var result=http.send(req.header("X-CSRF-TOKEN",token).build(),HttpResponse.BodyHandlers.ofString());
+        assertEquals(200,result.statusCode(),result.body());
+        assertTrue(result.body().contains("\"available\":360"));
+        assertTrue(result.body().contains("\"minutes\":40"));
+    }
+
     @Test void utilitiesAndGraphSupportBookmarks() throws Exception {
         assertTrue(get("/privacy").body().contains("Your information"));
         assertTrue(get("/contact").body().contains("Privacy &amp; security"));

@@ -16,7 +16,7 @@ final class SiteModel {
         if (path.startsWith("/formal/") || path.startsWith("/evidence") || path.endsWith("/evidence")) return "evidence";
         if (path.startsWith("/graph") || path.endsWith("/graph")) return "atlas";
         if (path.startsWith("/search") || path.startsWith("/concepts/")) return "concepts";
-        if (path.startsWith("/teach")) return "planning";
+        if ((path.startsWith("/teach") || path.startsWith("/planner"))) return "planning";
         if (path.equals("/about") || path.equals("/privacy") || path.equals("/contact")) return path.substring(1);
         return "";
     }
