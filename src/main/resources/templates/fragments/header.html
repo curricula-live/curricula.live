@@ -1,35 +1,33 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org"><body>
-<header th:fragment="siteHeader" class="header">
-<a class="skip-link" href="#content">Skip to content</a>
-<a class="brand" href="/"><img src="/brand-mark.svg" width="25" height="31" alt=""> curricula<span>.live</span></a>
-<nav aria-label="Main navigation"><a href="/search">Explore</a><a href="/graph">Graph</a><a href="/evidence">Evidence</a><a th:if="${planningEnabled}" href="/teach">Teacher planning</a></nav>
-</header>
-<header th:fragment="legacyHeader" class="legacy-header">
+<header th:fragment="siteHeader" class="site-header">
   <a class="skip-link" href="#content">Skip to content</a>
-  <a class="legacy-brand" href="/" aria-label="curricula.live home">
-    <img class="legacy-brand-mark" src="/brand-mark.svg" alt="" width="32" height="40">
-    <span class="legacy-wordmark">curricula.live</span>
-  </a>
-  <nav class="legacy-navigation" aria-label="Primary navigation">
-    <a href="/search?category=concepts">Concepts</a>
-    <a href="/graph" title="Explore the knowledge graph">Atlas</a>
-    <a th:if="${planningEnabled}" href="/teach">Teacher Planning</a>
-    <span th:unless="${planningEnabled}" class="legacy-future-control" aria-label="Teacher Planning — coming later">Teacher Planning</span>
-    <span class="legacy-nav-divider" aria-hidden="true"></span>
-    <a th:if="${planningEnabled}" href="/teach" class="legacy-avatar-button" aria-label="Sign in" title="Sign in">
+  <a class="site-brand" href="/" aria-label="curricula.live home" th:attr="aria-current=${navSection == 'home' ? 'page' : null}"><img src="/brand-mark.svg" width="32" height="40" alt=""><span>curricula.live</span></a>
+  <nav class="site-navigation" aria-label="Primary navigation">
+    <a href="/search" th:attr="aria-current=${navSection == 'concepts' ? 'true' : null}">Concepts</a>
+    <a href="/graph" th:attr="aria-current=${navSection == 'atlas' ? 'true' : null}">Atlas</a>
+    <a href="/evidence" th:attr="aria-current=${navSection == 'evidence' ? 'true' : null}">Evidence</a>
+    <a th:if="${planningEnabled}" href="/teach" th:attr="aria-current=${navSection == 'planning' ? 'true' : null}">Teacher Planning</a>
+    <span class="site-nav-divider" aria-hidden="true"></span>
+    <a th:if="${planningEnabled}" href="/teach" data-dialog="account-dialog" class="site-avatar" aria-label="Account" title="Account">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-4 2.8-6.2 6.5-6.2s5.9 2.2 6.5 6.2"/></svg>
     </a>
-    <button th:unless="${planningEnabled}" class="legacy-avatar-button" type="button" aria-label="Sign in"
-            onclick="document.getElementById('legacy-signin-dialog').showModal()">
+    <button th:unless="${planningEnabled}" type="button" data-dialog="account-dialog" class="site-avatar" aria-label="Account" title="Account" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-4 2.8-6.2 6.5-6.2s5.9 2.2 6.5 6.2"/></svg>
     </button>
   </nav>
+  <dialog id="account-dialog" class="site-dialog account-dialog" aria-labelledby="account-title">
+    <div class="dialog-panel">
+      <button class="dialog-close" type="button" data-dialog-close aria-label="Close Account" autofocus>×</button>
+      <h2 id="account-title" class="utility-title">Account</h2>
+      <th:block th:if="${planningEnabled}">
+        <p th:if="${signedIn}">Your teacher workspace is available.</p>
+        <p th:unless="${signedIn}">Sign in to access your teacher workspace.</p>
+        <a class="account-action" href="/teach" th:text="${signedIn ? 'Open teacher workspace' : 'Sign in'}">Sign in</a>
+      </th:block>
+      <p th:unless="${planningEnabled}">Accounts and teacher planning are not enabled on this deployment. You can explore the knowledge base without signing in.</p>
+    </div>
+  </dialog>
+  <script src="/js/site-dialogs.js" defer></script>
 </header>
-<dialog th:unless="${planningEnabled}" id="legacy-signin-dialog" class="legacy-signin-dialog" aria-label="Sign in">
-  <form method="dialog"><button class="legacy-dialog-close" aria-label="Close dialog">×</button></form>
-  <h2>Sign in</h2>
-  <button type="button" class="legacy-google-button" disabled><span>G</span>Continue with Google</button>
-  <p>Google sign-in is not enabled yet.</p>
-</dialog>
 </body></html>

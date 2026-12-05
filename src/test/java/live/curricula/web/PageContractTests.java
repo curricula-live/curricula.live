@@ -25,4 +25,22 @@ class PageContractTests {
    assertEquals(503,r.statusCode());
    assertTrue(r.body().contains("temporarily unavailable"));
  }
+ @Test void sharedChromeAndStandaloneUtilityPages() throws Exception {
+   for (String path : new String[]{"/", "/search", "/graph", "/evidence", "/about", "/privacy", "/contact"}) {
+     var response = get(path);
+     assertTrue(response.statusCode() == 200 || response.statusCode() == 503, path);
+     String html = response.body();
+     assertEquals(1, html.split("<header class=\"site-header\"", -1).length - 1, path);
+     assertEquals(1, html.split("<footer class=\"site-footer\"", -1).length - 1, path);
+     assertTrue(html.contains("id=\"account-dialog\""), path);
+     assertTrue(html.contains("/js/site-dialogs.js"), path);
+     for (String utility : new String[]{"about", "privacy", "contact"}) {
+       assertTrue(html.contains("href=\"/" + utility + "\""), path);
+       assertEquals(!path.equals("/" + utility), html.contains("id=\"" + utility + "-dialog\""), path);
+     }
+     assertFalse(html.contains("/oauth2/authorization/"), path);
+   }
+   assertTrue(get("/search").body().contains("href=\"/search\" aria-current=\"true\""));
+   assertTrue(get("/graph").body().contains("href=\"/graph\" aria-current=\"true\""));
+ }
 }

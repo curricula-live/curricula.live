@@ -1,9 +1,12 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>About — curricula.live</title><link rel="stylesheet" href="/css/site.css"></head><body>
-<div th:replace="~{fragments/header :: siteHeader}"></div>
-<main id="content" tabindex="-1" class="container"><p class="eyebrow">About</p><h1>Educational knowledge, connected.</h1>
-<p class="lede">The Java-based platform is being developed alongside the existing deployment.</p>
-</main><div th:replace="~{fragments/footer :: siteFooter}"></div>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About — curricula.live</title><link rel="stylesheet" href="/css/site.css"></head>
+<body>
+<header th:replace="~{fragments/header :: siteHeader}"></header>
+<main id="content" tabindex="-1" class="container utility-page">
+  <h1 class="utility-title">About</h1>
+  <div th:replace="~{fragments/utilities :: aboutContent}"></div>
+</main>
+<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
 </body></html>
