@@ -5,3 +5,14 @@
 @media print{body>*{display:none!important}body>.planner-shell{display:block!important;padding:0}.planner-shell>*{display:none!important}.planner-shell #planner-print{display:block!important}.planner-shell table{width:100%;border-collapse:collapse;font-size:11pt}.planner-shell th,.planner-shell td{border:1px solid #aaa;padding:4px;text-align:left}}
 
 .planner-diagram{overflow:auto;background:radial-gradient(#d5dedd .7px,transparent .7px);background-size:18px 18px;border:1px solid var(--pl-line);border-radius:5px}.planner-diagram svg{display:block;width:100%;min-width:500px;height:auto}
+
+/* Planning is a working surface, not a second homepage. */
+.planner-shell{padding-top:1.2rem}
+.planner-heading h1{font-size:clamp(2rem,4vw,3rem);line-height:1.12;letter-spacing:-.04em}
+.planner-shell a{color:#315c47;text-underline-offset:.15em}
+.planner-shell input,.planner-shell textarea,.planner-shell select{font-weight:400}
+.planner-shell #planner-status{min-height:1.3rem;font-size:.88rem;margin:.5rem 0}
+.planner-tabs{margin-top:.75rem}
+.planner-panel h2{margin-bottom:.65rem}
+.planner-panel form{margin-top:0}
+@media(max-width:650px){.planner-shell{padding-top:.6rem}.planner-heading h1{font-size:2rem}.planner-tabs{gap:.15rem}.planner-tabs button{font-size:.82rem;padding:.45rem .45rem;flex:1;white-space:nowrap}.planner-stats div{padding:.6rem}.planner-stats strong{font-size:1.15rem}.planner-heading .planner-actions{gap:.35rem}.planner-panel{padding:.7rem}}
