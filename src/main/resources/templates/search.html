@@ -6,7 +6,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
 </head>
 <body class="legacy-ui legacy-page">
-<div th:replace="~{fragments/header :: legacyHeader}"></div>
+<div th:replace="~{fragments/header :: siteHeader}"></div>
 <main id="content" tabindex="-1" class="legacy-search-main">
   <form class="legacy-search-page-form" action="/search" method="get" role="search"
         hx-get="/search/results" hx-target="#search-results" hx-swap="outerHTML">
@@ -37,5 +37,5 @@
   </form>
   <div th:replace="~{fragments/results :: results}"></div>
 </main>
-<div th:replace="~{fragments/footer :: legacyFooter}"></div>
+<div th:replace="~{fragments/footer :: siteFooter}"></div>
 </body></html>

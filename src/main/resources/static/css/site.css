@@ -793,3 +793,18 @@ body.legacy-page{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh}
 .article-statements h3 { margin: .25rem 0 .45rem; font-size: 1.05rem; }
 .article-statements dt { font-weight: 600; }
 .article-statements dd { margin: 0 0 .6rem; }
+
+/* Shared public navigation and graph palette */
+body { --ink:#1f2622; --blue:#315c47; --muted:#54645a; --line:#dce3db; background:#f7f8f3; }
+.header .brand { display:flex; align-items:center; gap:.3rem; }
+.header .brand img { object-fit:contain; }
+.legacy-ui .header { font-family:var(--font-ui); }
+.graph-page h1, .graph-page h2 { font-family:Georgia,"Times New Roman",serif; font-weight:400; }
+.graph-edge-label-dense { visibility:hidden; }
+.graph-selected .graph-edge-label, .graph-adjacent .graph-edge-label { visibility:visible; }
+.graph-edge { opacity:.55; }
+.graph-adjacent .graph-edge, .graph-selected .graph-edge { opacity:1; stroke-width:2.5; }
+.graph-node { fill:#517b63; }
+.graph-root { fill:#315c47; }
+#related-load { margin:.25rem 0; background:transparent; color:var(--blue); padding:.5rem .8rem; border:1px solid var(--line); }
+#related-results li { margin:.5rem 0; }

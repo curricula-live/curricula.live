@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="/css/site.css">
   <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
   <script defer src="/js/concept-math.js"></script>
+  <script defer src="/js/concept-related.js"></script>
 </head>
 <body class="concept-page">
 <header th:replace="~{fragments/header :: siteHeader}"></header>
@@ -80,6 +81,13 @@
          th:attr="hx-get=@{/formal/evidence(concept=${concept.iri})}" hx-target="#formal-knowledge" hx-swap="outerHTML">Inspect formal evidence</a>
     </section>
 
+    <section th:if="${activeView == 'overview'}" class="article-section" id="related-concepts"
+        th:attr="data-graph-url=${slug != null ? '/concepts/' + slug + '/graph/data' : '/graph/by-iri/data'},data-iri=${concept.iri}">
+      <h2>Explore nearby concepts</h2>
+      <p class="article-note">Concepts sharing a recorded broader topic can offer useful context.</p>
+      <button type="button" id="related-load">Find nearby concepts</button>
+      <div id="related-results" aria-live="polite"></div>
+    </section>
     <div th:replace="~{fragments/education :: education}"></div>
 
     <section class="article-section" th:if="${activeView == 'provenance' and !evidence.isEmpty()}">

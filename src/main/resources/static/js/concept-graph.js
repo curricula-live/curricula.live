@@ -242,6 +242,7 @@
           x: path.labelX, y: path.labelY, class: "graph-edge-label", "text-anchor": "middle",
         });
         label.textContent = iriLabel(edge.predicate);
+        if (graph.edges.size > 12) label.classList.add("graph-edge-label-dense");
         group.append(label);
         group.addEventListener("click", () => select({ edge }));
         drawn.append(group);
@@ -252,7 +253,7 @@
 
   function drawNodes(points) {
     const drawn = document.createDocumentFragment();
-    const showAllLabels = graph.nodes.size <= 30;
+    const showAllLabels = graph.nodes.size <= 12;
     for (const [iri, position] of points) {
       const group = svgElement("g", { tabindex: 0, role: "button", "aria-label": nodeLabel(iri),
         "data-node": iri, class: "graph-vertex" });
@@ -260,7 +261,11 @@
         class: iri === graph.root ? "graph-root" : "graph-node" }));
       const label = svgElement("text", { x: position.x + position.radius + 4, y: position.y - 9,
         class: "graph-label" + (showAllLabels || iri === graph.root ? " graph-label-visible" : "") });
-      label.textContent = nodeLabel(iri);
+      const name = nodeLabel(iri);
+      label.textContent = name.length > 30 ? name.slice(0, 27) + "…" : name;
+      const title = svgElement("title");
+      title.textContent = name;
+      group.append(title);
       group.append(label);
       const activate = () => select({ node: iri });
       group.addEventListener("click", activate);
@@ -407,6 +412,11 @@
     for (const group of canvas.querySelectorAll("[data-node], [data-edge]")) {
       const active = next.node ? group.dataset.node === next.node : group.dataset.edge === edgeKey(next.edge);
       group.classList.toggle("graph-selected", active);
+      if (group.dataset.edge) {
+        const edge = graph.edges.get(group.dataset.edge);
+        group.classList.toggle("graph-adjacent", Boolean(next.node && edge
+          && (edge.subject === next.node || edge.object === next.node)));
+      }
       if (group.dataset.node) group.setAttribute("aria-pressed", String(active));
     }
     if (next.node) showNode(next.node);
