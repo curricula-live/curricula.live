@@ -24,6 +24,15 @@ public class CatalogClient {
         client = RestClient.builder().baseUrl(origin).requestFactory(requests).build();
     }
 
+    public LearningResources.Page learningResources(String iri, String provider, String type, int offset) {
+        return client.get().uri(builder -> builder.path("/api/v1/concepts/by-iri/resources")
+                .queryParam("iri", "{iri}").queryParam("offset", offset).queryParam("limit", 6)
+                .queryParamIfPresent("provider", provider.isBlank() ? Optional.empty() : Optional.of("{provider}"))
+                .queryParamIfPresent("type", type.isBlank() ? Optional.empty() : Optional.of("{type}"))
+                .build(Map.of("iri", iri, "provider", provider, "type", type)))
+                .retrieve().body(LearningResources.Page.class);
+    }
+
     public SearchResults search(String query) {
         return client.get().uri(builder -> builder.path("/api/v1/search")
                 .queryParam("q", "{query}").build(query)).retrieve().body(SearchResults.class);

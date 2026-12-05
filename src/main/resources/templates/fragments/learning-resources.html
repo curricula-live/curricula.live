@@ -1,0 +1,48 @@
+<section xmlns:th="http://www.thymeleaf.org" th:fragment="section"
+         id="learning-resources" class="article-section" aria-labelledby="learning-resources-heading"
+         th:if="${resourceFragmentRequested == true or (learningResources != null and learningResources.total > 0)}">
+  <h2 id="learning-resources-heading">Learning resources</h2>
+  <p class="article-note" th:if="${learningResources != null and learningResources.preview}">
+    Private preview — candidate alignments and unverified links; not cleared for publication.
+  </p>
+  <p class="article-note" th:if="${resourcesUnavailable == true}" role="status">Resources are temporarily unavailable.</p>
+  <th:block th:if="${learningResources != null}">
+    <form method="get" action="/learning-resources" hx-get="/learning-resources"
+          hx-target="#learning-resources" hx-swap="outerHTML" class="article-note">
+      <input type="hidden" name="iri" th:value="${resourceIri}">
+      <label>Provider <select name="provider">
+        <option value="" th:selected="${resourceProvider == ''}">All providers</option>
+        <option value="pbinfo" th:selected="${resourceProvider == 'pbinfo'}">PbInfo</option>
+      </select></label>
+      <label>Type <select name="type">
+        <option value="" th:selected="${resourceType == ''}">All types</option>
+        <option value="ARTICLE" th:selected="${resourceType == 'ARTICLE'}">Articles</option>
+        <option value="PROGRAMMING_PROBLEM" th:selected="${resourceType == 'PROGRAMMING_PROBLEM'}">Programming problems</option>
+        <option value="THEORETICAL_EXERCISE" th:selected="${resourceType == 'THEORETICAL_EXERCISE'}">Theory exercises</option>
+      </select></label>
+      <button type="submit">Filter</button>
+    </form>
+    <p th:if="${learningResources.items.isEmpty()}" class="article-note" role="status">No matching resources.</p>
+    <ul class="article-statements">
+      <li th:each="r : ${learningResources.items}">
+        <a th:href="${r.url}" th:text="${r.title}" rel="noopener noreferrer"></a>
+        <p class="article-note">
+          <span th:text="${r.kindLabel()}"></span> · <span th:text="${r.provider == 'pbinfo' ? 'PbInfo' : r.provider}"></span>
+          <span th:if="${r.difficulty != null}" th:text="${' · ' + r.difficulty}"></span>
+          <span th:if="${r.urlStatus != 'VERIFIED'}"> · Unverified link</span>
+        </p>
+      </li>
+    </ul>
+    <nav aria-label="Learning resource pages" th:if="${learningResources.total > learningResources.limit}">
+      <a th:if="${learningResources.offset > 0}"
+         th:href="@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},offset=${learningResources.offset - learningResources.limit})}"
+         th:attr="hx-get=@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},offset=${learningResources.offset - learningResources.limit})}"
+         hx-target="#learning-resources" hx-swap="outerHTML">Previous</a>
+      <span class="article-note" th:text="${learningResources.total + ' matching resources'}"></span>
+      <a th:if="${learningResources.hasMore}"
+         th:href="@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},offset=${learningResources.offset + learningResources.limit})}"
+         th:attr="hx-get=@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},offset=${learningResources.offset + learningResources.limit})}"
+         hx-target="#learning-resources" hx-swap="outerHTML">Next</a>
+    </nav>
+  </th:block>
+</section>

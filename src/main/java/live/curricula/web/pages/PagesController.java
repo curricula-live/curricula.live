@@ -24,6 +24,10 @@ public class PagesController {
     private static final List<String> GRAPHS = List.of("all", "asserted", "inferred", "alignments");
     private static final List<String> KINDS = List.of("all", "scientific", "taxonomy", "association", "mapping", "other");
     private final CatalogClient client;
+    @org.springframework.beans.factory.annotation.Value("${curricula.resources.private-preview:false}")
+    private boolean resourcePreview;
+    @org.springframework.beans.factory.annotation.Value("${server.address:}")
+    private String bindAddress;
 
     private final GraphArchive archive;
 
@@ -191,6 +195,10 @@ public class PagesController {
                 model.addAttribute("derivationsTruncated", neighborhood != null && neighborhood.truncated());
             });
         }
+        if ("overview".equals(activeView) && iri != null &&
+                iri.startsWith("https://curricula.live/id/formal-sciences/concept/")) {
+            loadLearningResources(iri, "", "", 0, model);
+        }
         if ("overview".equals(activeView) && iri.startsWith("https://curricula.live/id/formal-sciences/concept/")) {
             var summary = client.formalSummary(iri);
             if (summary != null && summary.result() != null
@@ -205,6 +213,29 @@ public class PagesController {
         if ("provenance".equals(activeView)) {
             articleSection(model, () -> model.addAttribute("evidence",
                     slug == null ? client.provenanceByIri(iri) : client.provenance(slug)));
+        }
+    }
+
+    @GetMapping("/learning-resources")
+    public String learningResources(@RequestParam String iri,
+            @RequestParam(defaultValue = "") String provider, @RequestParam(defaultValue = "") String type,
+            @RequestParam(defaultValue = "0") int offset, Model model) {
+        loadLearningResources(iri, provider, type, offset, model);
+        model.addAttribute("resourceFragmentRequested", true);
+        return "fragments/learning-resources :: section";
+    }
+
+    private void loadLearningResources(String iri, String provider, String type, int offset, Model model) {
+        model.addAttribute("resourceIri", iri);
+        model.addAttribute("resourceProvider", provider);
+        model.addAttribute("resourceType", type);
+        try {
+            var page = client.learningResources(iri, provider, type, offset);
+            if (page != null && (!page.preview() || resourcePreview && "127.0.0.1".equals(bindAddress))) {
+                model.addAttribute("learningResources", page);
+            }
+        } catch (RestClientException ex) {
+            model.addAttribute("resourcesUnavailable", true);
         }
     }
 

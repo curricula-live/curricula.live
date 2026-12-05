@@ -106,6 +106,9 @@
          th:attr="hx-get=@{/formal/evidence(concept=${concept.iri})}" hx-target="#formal-knowledge" hx-swap="outerHTML">Inspect formal evidence</a>
     </section>
 
+    <div th:if="${activeView == 'overview' and learningResources != null and learningResources.total > 0}"
+         th:replace="~{fragments/learning-resources :: section}"></div>
+
     <section th:if="${activeView == 'overview'}" class="article-section" id="related-concepts"
         th:attr="data-graph-url=${slug != null ? '/concepts/' + slug + '/graph/data' : '/graph/by-iri/data'},data-iri=${concept.iri}">
       <h2>Explore nearby concepts</h2>

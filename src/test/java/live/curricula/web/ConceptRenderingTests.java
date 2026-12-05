@@ -64,6 +64,23 @@ class ConceptRenderingTests {
                 HttpResponse.BodyHandlers.ofString());
     }
 
+    @Test void learningResourcesAppearOnlyWhenAvailableAndPublic() throws Exception {
+        var item = new live.curricula.web.catalog.LearningResources.Item("pbinfo:problems:1","pbinfo",
+                "PROGRAMMING_PROBLEM","Example practice","ro","https://www.pbinfo.ro/probleme/1",
+                null,null,null,null,List.of("PRACTISES"),"VERIFIED");
+        assertFalse(request("/concepts/dpll-algorithm").body().contains("id=\"learning-resources\""));
+        when(api.learningResources(DPLL,"","",0)).thenReturn(
+                new live.curricula.web.catalog.LearningResources.Page(List.of(item),0,6,1,false,false));
+        var page=request("/concepts/dpll-algorithm");
+        assertEquals(200,page.statusCode());
+        assertTrue(page.body().contains("Example practice"));
+        assertTrue(page.body().contains("https://www.pbinfo.ro/probleme/1"));
+        assertTrue(page.body().contains("Scientific characterisation"));
+        when(api.learningResources(DPLL,"","",0)).thenReturn(
+                new live.curricula.web.catalog.LearningResources.Page(List.of(item),0,6,1,false,true));
+        assertFalse(request("/concepts/dpll-algorithm").body().contains("Example practice"));
+    }
+
     @Test void rendersOnlyPublicationBoundReviewedStructures() throws Exception {
         String digest = "a".repeat(64);
         var symbol = new StructuredKnowledge.Expression("symbol", "n", null);
