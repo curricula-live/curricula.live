@@ -112,6 +112,30 @@ class ConceptRenderingTests {
         assertTrue(response.body().contains("Explore relationship graph"));
     }
 
+    @Test void embeddedNeighbourhoodUsesCanonicalIdentityAndPreservesExplorer() throws Exception {
+        var overview = request("/concepts/dpll-algorithm");
+        assertEquals(200, overview.statusCode());
+        assertTrue(overview.body().contains("id=\"concept-neighborhood\""));
+        assertTrue(overview.body().contains("data-iri=\"" + DPLL + "\""));
+        assertTrue(overview.body().contains("neighborhood-model.js"));
+        assertTrue(overview.body().contains("concept-neighborhood.js"));
+        assertTrue(overview.body().contains("Open full graph"));
+        assertTrue(request("/concepts/dpll-algorithm?view=connections").body()
+                .contains("id=\"concept-neighborhood\""));
+        assertFalse(request("/concepts/dpll-algorithm?view=provenance").body()
+                .contains("id=\"concept-neighborhood\""));
+        var result = new Neighborhood(DPLL, List.of(DPLL, UNIT), List.of(
+                new Relationship(UNIT, USES, DPLL, "asserted", "incoming",
+                        "scientific", "Unit propagation", ASSERTED)), 1, false,
+                List.of(new Neighborhood.NodeDetails(DPLL, "dpll-algorithm", "DPLL algorithm", List.of(LOGIC)),
+                        new Neighborhood.NodeDetails(UNIT, "unit-propagation", "Unit propagation", List.of(LOGIC))));
+        when(api.neighborhoodByIri(DPLL, 1, "all", "all", "", "")).thenReturn(result);
+        var adjacency = request("/graph/by-iri/data?depth=1&iri=" + encode(DPLL));
+        assertEquals(200, adjacency.statusCode());
+        assertTrue(adjacency.body().contains("incoming"));
+        assertTrue(adjacency.body().contains("nodeDetails"));
+    }
+
     @Test void rendersGraphPageAndData() throws Exception {
         var html = request("/concepts/dpll-algorithm/graph");
         assertEquals(200, html.statusCode());

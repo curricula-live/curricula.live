@@ -7,6 +7,8 @@
   <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
   <script defer src="/js/concept-math.js"></script>
   <script defer src="/js/concept-related.js"></script>
+  <script defer src="/js/neighborhood-model.js"></script>
+  <script defer src="/js/concept-neighborhood.js"></script>
 </head>
 <body class="concept-page">
 <header th:replace="~{fragments/header :: siteHeader}"></header>
@@ -31,6 +33,29 @@
       <a th:href="${connectionsUrl}" th:attr="aria-current=${activeView == 'connections' ? 'page' : null}">Connections</a>
       <a th:href="${graphUrl}">Explore relationship graph</a>
     </nav>
+
+    <section th:if="${activeView == 'overview' or activeView == 'connections'}" id="concept-neighborhood"
+             class="article-section concept-neighborhood" hidden th:attr="data-iri=${concept.iri}">
+      <div class="neighborhood-heading">
+        <h2>Concept neighbourhood</h2>
+        <a th:href="${graphUrl}">Open full graph →</a>
+      </div>
+      <p class="article-note">A local view of recorded connections. Nearby concepts provide context, not new assertions about this concept.</p>
+      <div class="neighborhood-frame">
+        <div class="neighborhood-canvas" role="group" aria-label="Interactive directed concept neighbourhood">
+          <svg aria-hidden="true" focusable="false"></svg>
+          <div class="neighborhood-nodes"></div>
+        </div>
+        <div class="neighborhood-legend"><span>→ Recorded direction</span><span class="neighborhood-inferred-key">Inferred relationship</span><span class="neighborhood-context-key">Contextual concept</span></div>
+        <div class="neighborhood-inspector" aria-live="polite"></div>
+        <div class="neighborhood-controls">
+          <button type="button" data-previous hidden>Previous neighbours</button>
+          <button type="button" data-more hidden>Show more</button>
+          <button type="button" data-next hidden>More direct neighbours →</button>
+        </div>
+      </div>
+      <p class="neighborhood-status article-note" role="status" aria-live="polite"></p>
+    </section>
 
     <p th:if="${articleSectionUnavailable}" class="article-note" role="status">Some concept information is temporarily unavailable.</p>
     <div th:replace="~{fragments/scientific-article :: sections}"></div>

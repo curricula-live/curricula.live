@@ -640,3 +640,50 @@ body > main.container > h1:not(.utility-title) {
   .site-dialog { width:calc(100% - 1rem); }
   .utility-content .contact-row, .legacy-ui .utility-content .contact-row { grid-template-columns:1fr; gap:.35rem; }
 }
+
+/* Embedded neighbourhood: shared article palette and restrained graph controls. */
+.concept-neighborhood[hidden],.concept-neighborhood [hidden] {display:none!important}
+.neighborhood-heading {display:flex;align-items:baseline;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap}
+.neighborhood-heading h2 {margin-bottom:0}
+.neighborhood-heading>a {font-size:.87rem;white-space:nowrap}
+.neighborhood-frame {border:1px solid #dfe4de;border-radius:8px;background:#fff;overflow:hidden}
+.neighborhood-canvas {position:relative;width:100%;min-height:110px;background:#fcfdfb}
+.neighborhood-canvas svg,.neighborhood-nodes {position:absolute;inset:0;width:100%;height:100%}
+.neighborhood-edge {fill:none;stroke:#8caa96;stroke-width:1.2;opacity:.5;stroke-linejoin:round}
+.neighborhood-edge.is-active {stroke:#315c47;stroke-width:1.7;opacity:1}
+.neighborhood-edge.is-inferred {stroke-dasharray:4 4}
+.neighborhood-edge-label rect {fill:#fcfdfb;stroke:#dfe4de;stroke-width:.7}
+.neighborhood-edge-label text {fill:#315c47;font:11px system-ui,sans-serif}
+.neighborhood-node {position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:5px 7px;margin:0;
+  color:#274b38;background:#fff;border:1px solid #c9d6cb;border-radius:7px;line-height:1.25;font:500 .78rem/1.25 system-ui,sans-serif;
+  box-shadow:0 1px 3px #1f26220a;cursor:pointer;overflow-wrap:anywhere;letter-spacing:0;min-width:0}
+.neighborhood-node span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.neighborhood-node.is-context {background:#f0f3ef;border-color:#dfe4de}
+.neighborhood-node.is-root {background:#e8f0e9;border-color:#789984;font-weight:650}
+.neighborhood-node.is-neighbor {border-color:#789984}
+.neighborhood-node.is-selected {background:#315c47;color:white;border-color:#315c47}
+.neighborhood-node:focus-visible {outline:2px solid #315c47;outline-offset:3px}
+.neighborhood-legend {display:flex;flex-wrap:wrap;gap:.45rem 1.3rem;padding:.55rem .85rem;color:#54645a;font-size:.73rem;border-top:1px solid #edf0eb}
+.neighborhood-context-key::before {content:"";display:inline-block;width:12px;height:10px;border:1px solid #dfe4de;background:#f0f3ef;border-radius:2px;vertical-align:middle;margin-right:.35rem}
+.neighborhood-inferred-key::before {content:"";display:inline-block;width:20px;border-top:2px dashed #778781;vertical-align:middle;margin-right:.35rem}
+.neighborhood-inspector {padding:.75rem .85rem;border-top:1px solid #dfe4de;color:#1f2622;font-size:.86rem}
+.neighborhood-selection {display:flex;justify-content:space-between;gap:.5rem 1rem;align-items:baseline;flex-wrap:wrap}
+.neighborhood-context,.neighborhood-layer {color:#68716b;font-size:.73rem}
+.neighborhood-inspector-details {margin-top:.4rem}
+.neighborhood-inspector-details summary,.neighborhood-records summary {cursor:pointer;color:#315c47}
+.neighborhood-relations {margin:.5rem 0 0;padding:0;list-style:none}
+.neighborhood-relations>li {display:grid;grid-template-columns:minmax(5rem,auto) minmax(0,1fr) auto;gap:.3rem .6rem;align-items:baseline;padding:.4rem 0;border-top:1px solid #edf0eb}
+.neighborhood-predicate {color:#54645a;font-size:.78rem}
+.neighborhood-records {grid-column:1/-1;font-size:.75rem;color:#54645a}
+.neighborhood-records ul {margin:.3rem 0;padding-left:1rem}
+.neighborhood-controls {display:flex;flex-wrap:wrap;gap:.4rem;padding:0 .85rem .75rem}
+.neighborhood-controls button {margin:0;padding:.45rem .7rem;border:1px solid #c9d6cb;background:#fff;color:#315c47;border-radius:5px;font:inherit;font-size:.8rem}
+.neighborhood-controls button:hover:not(:disabled) {background:#eef1ed}
+.neighborhood-controls button:disabled {opacity:.55;cursor:wait}
+.neighborhood-status {margin-top:.6rem;font-size:.77rem}
+@media(max-width:450px) {
+  .neighborhood-heading>a {font-size:.8rem}
+  .neighborhood-node {font-size:.73rem}
+  .neighborhood-relations>li {grid-template-columns:minmax(0,1fr) auto}
+  .neighborhood-predicate {grid-column:1/-1}
+}
