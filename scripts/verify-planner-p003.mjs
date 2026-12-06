@@ -31,7 +31,7 @@ try{
  await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
  await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:950,deviceScaleFactor:1,mobile:false});
  const stage=()=>ev('document.querySelector(".planner-workspace").dataset.stage');
- const ready=async x=>wait(async()=>await stage()===x,'stage '+x);
+ const ready=async x=>wait(async()=>await ev('document.readyState==="complete" && !!document.querySelector("#planner-weekdays input") && !!window.PlannerStarters && document.querySelector(".planner-workspace")?.dataset.stage==='+q(x)),'stage '+x);
  const settings=()=>ev('Object.fromEntries(new FormData(document.querySelector("#planner-settings")))');
  const plan=async()=>{await click('[data-action=generate]');await wait(()=>ev('document.querySelector("#planner-status").innerText.includes("Schedule generated")'),'schedule');return draft();};
  const attach=async slug=>{await ev('Array.from(document.querySelectorAll("#planner-collection [data-action=add-item]")).find(b=>b.dataset.value.endsWith("/'+slug+'")).click()');};
