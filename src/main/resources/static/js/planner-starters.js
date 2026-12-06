@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const lesson=(label,minutes,objectives,slugs,type='Theory')=>({label,minutes,objectives,slugs,type});
+const lesson=(label,minutes,objectives,slugs,type='Theory',crossCurricular='')=>({label,minutes,objectives,slugs,type,crossCurricular});
 const programming=[
  {name:'Programming foundations',lessons:[
  lesson('Variables, values and types',120,'Declare variables, choose types and trace their values.',['program-variable','programming-data-type']),
@@ -16,6 +16,20 @@ const systems=[
  {name:'Data representation',lessons:[lesson('Binary numbers',180,'Represent and convert binary values.',['binary-numeral'])]},
  {name:'Computer systems and data',lessons:[lesson('Computer networks',180,'Describe networks and their purpose.',['computer-networks']),lesson('Databases',180,'Explain the purpose of structured data storage.',['database'])]}];
 const templates={
+ 'computational-math':{title:'Computing and Mathematics',subject:'Computer Science + Mathematics',level:'Secondary',syllabus:'Suggested interdisciplinary course',units:[
+ {name:'Number and representation',lessons:[
+ lesson('Numbers and binary representation',120,'Compare mathematical number systems and computer representations.',['ontomath-pro-e2119','binary-numeral'],'Practical laboratory','Mathematics — place value and bases; Computing — binary representation'),
+ lesson('Variables, functions and expressions',180,'Distinguish a mathematical function from a program variable and model simple mappings.',['function','program-variable','programming-data-type'],'Programming','Mathematics — functions; Computing — values and types')]},
+ {name:'Structures and reasoning',lessons:[
+ lesson('Sets, collections and arrays',180,'Compare set membership with ordered, indexed data.',['set','array-data-structure','array-index'],'Practical laboratory','Mathematics — set membership; Computing — indexed collections'),
+ lesson('Algorithmic problem solving',180,'Express a mathematical procedure as an algorithm and test examples.',['algorithm','control-flow-iteration'],'Problem solving','Mathematics — problem solving; Computing — algorithm design'),
+ lesson('Computational investigation',180,'Design, implement and explain a small mathematical experiment.',['function','algorithm','program-variable'],'Project work','Mathematics and Computing — modelling and evaluation')]}]},
+ 'data-literacy':{title:'Data literacy across subjects',subject:'Computing + Mathematics + applied subjects',level:'Secondary',syllabus:'Suggested interdisciplinary course',units:[
+ {name:'Representing observations',lessons:[
+ lesson('Values, types and units',120,'Choose appropriate representations for observations from another subject.',['program-variable','programming-data-type','ontomath-pro-e2117'],'Practical laboratory','Science — measurements; Mathematics — quantities; Computing — data types'),
+ lesson('Organising and comparing data',180,'Represent a small dataset and examine how sorting changes its presentation.',['array-data-structure','opencs-c16028'],'Practical laboratory','Geography or Science — observations; Mathematics — comparison; Computing — collections'),
+ lesson('Structured data and questions',180,'Design a simple structured collection to answer a question about a chosen dataset.',['database','set'],'Project work','Humanities or Science — evidence; Computing — structured data')]}]},
+
  igcse:{title:'IGCSE Computer Science',subject:'Computer Science',level:'Upper secondary',syllabus:'Cambridge IGCSE 0478',match:'Computer Science 0478',units:[...systems,...programming]},
  as:{title:'AS & A Level Computer Science',subject:'Computer Science',level:'Post-16',syllabus:'Cambridge AS & A Level 9618',match:'Computer Science 9618',units:[...systems,...programming,{name:'Further algorithms',lessons:[lesson('Priority queues and binary heaps',180,'Compare representations and operations.',['binary-heap','priority-queue'])]}]},
  ro:{title:'Informatică',subject:'Informatics',level:'Secondary',syllabus:'Romanian pre-university informatics (suggested)',units:programming},

@@ -58,6 +58,21 @@ public final class DraftPlannerPages {
         try {return catalog.neighborhood(slug,1,"asserted","all","","");}
         catch(RestClientException ex){throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);}
     }
+    @PostMapping(value="/planner/pdf", produces="application/pdf")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<byte[]> pdf(@RequestBody TeachingPlanPdf.Plan plan) {
+        try {
+            return org.springframework.http.ResponseEntity.ok()
+                    .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+                    .header("Content-Disposition", "attachment; filename=teaching-plan.pdf")
+                    .header("Cache-Control", "no-store")
+                    .body(TeachingPlanPdf.render(plan));
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        } catch (java.io.IOException ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "PDF generation failed");
+        }
+    }
     @PostMapping("/planner/generate") @ResponseBody
     public DraftScheduler.Result generate(@RequestBody DraftScheduler.Request request){
         try {return DraftScheduler.generate(request);}

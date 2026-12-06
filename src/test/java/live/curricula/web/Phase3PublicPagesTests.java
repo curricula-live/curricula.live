@@ -64,6 +64,35 @@ class Phase3PublicPagesTests {
         assertTrue(result.body().contains("\"minutes\":40"));
     }
 
+    @Test void downloadablePdfRequiresCsrfAndContainsActualPlan() throws Exception {
+        var page = get("/planner");
+        String token = java.util.regex.Pattern.compile("name=\"csrf-token\" content=\"([^\"]+)\"")
+                .matcher(page.body()).results().findFirst().orElseThrow().group(1);
+        String cookie = page.headers().allValues("Set-Cookie").stream()
+                .filter(x -> x.startsWith("JSESSIONID=")).findFirst().orElseThrow().split(";")[0];
+        String body = """
+                {"title":"Plan test — Matematică","identification":"Class 9","period":"2026–2027",
+                 "summary":"1 h","notice":"Annual schedule","rows":[{"date":"2026-12-09",
+                 "unit":"Programming","lesson":"Values and types","minutes":60,"objectives":"Compare representations",
+                 "concepts":"Program variable","interdisciplinary":"Mathematics"}]}
+                """;
+        var req = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/planner/pdf"))
+                .header("Content-Type","application/json").header("Cookie",cookie)
+                .POST(HttpRequest.BodyPublishers.ofString(body));
+        assertEquals(403,http.send(req.build(),HttpResponse.BodyHandlers.discarding()).statusCode());
+        var result=http.send(req.header("X-CSRF-TOKEN",token).build(),HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(200,result.statusCode());
+        assertEquals("application/pdf",result.headers().firstValue("Content-Type").orElseThrow());
+        assertEquals("no-store",result.headers().firstValue("Cache-Control").orElseThrow());
+        assertTrue(result.headers().firstValue("Content-Disposition").orElseThrow().contains("attachment"));
+        try(var pdf=org.apache.pdfbox.Loader.loadPDF(result.body())){
+            String text=new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
+            assertTrue(text.contains("Plan test — Matematică"));
+            assertTrue(text.contains("Values and types"));
+            assertTrue(text.contains("Cross-curricular: Mathematics"));
+        }
+    }
+
     @Test void utilitiesAndGraphSupportBookmarks() throws Exception {
         assertTrue(get("/privacy").body().contains("Your information"));
         assertTrue(get("/contact").body().contains("Privacy &amp; security"));
