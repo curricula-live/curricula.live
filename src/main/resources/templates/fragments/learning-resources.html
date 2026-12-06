@@ -13,13 +13,28 @@
       <label>Provider <select name="provider">
         <option value="" th:selected="${resourceProvider == ''}">All providers</option>
         <option value="pbinfo" th:selected="${resourceProvider == 'pbinfo'}">PbInfo</option>
+        <option value="exercism" th:selected="${resourceProvider == 'exercism'}">Exercism</option>
+        <option value="nng" th:selected="${resourceProvider == 'nng'}">Natural Number Game</option>
+        <option value="mil" th:selected="${resourceProvider == 'mil'}">Mathematics in Lean</option>
+        <option value="discrete" th:selected="${resourceProvider == 'discrete'}">Discrete Mathematics</option>
+        <option value="codeforces" th:selected="${resourceProvider == 'codeforces'}">Codeforces</option>
+        <option value="cses" th:selected="${resourceProvider == 'cses'}">CSES</option>
+        <option value="atcoder" th:selected="${resourceProvider == 'atcoder'}">AtCoder</option>
       </select></label>
       <label>Type <select name="type">
         <option value="" th:selected="${resourceType == ''}">All types</option>
         <option value="ARTICLE" th:selected="${resourceType == 'ARTICLE'}">Articles</option>
         <option value="PROGRAMMING_PROBLEM" th:selected="${resourceType == 'PROGRAMMING_PROBLEM'}">Programming problems</option>
+        <option value="MATHEMATICAL_EXERCISE" th:selected="${resourceType == 'MATHEMATICAL_EXERCISE'}">Mathematical exercises</option>
+        <option value="FORMAL_PROOF_EXERCISE" th:selected="${resourceType == 'FORMAL_PROOF_EXERCISE'}">Formal reasoning</option>
         <option value="THEORETICAL_EXERCISE" th:selected="${resourceType == 'THEORETICAL_EXERCISE'}">Theory exercises</option>
       </select></label>
+      <label>Language <select name="language">
+        <option value="" th:selected="${resourceLanguage == ''}">All languages</option>
+        <option value="en" th:selected="${resourceLanguage == 'en'}">English</option>
+        <option value="ro" th:selected="${resourceLanguage == 'ro'}">Romanian</option>
+      </select></label>
+      <label>Difficulty <input name="difficulty" maxlength="60" th:value="${resourceDifficulty}" placeholder="Any"></label>
       <button type="submit">Filter</button>
     </form>
     <p th:if="${learningResources.items.isEmpty()}" class="article-note" role="status">No matching resources.</p>
@@ -27,7 +42,9 @@
       <li th:each="r : ${learningResources.items}">
         <a th:href="${r.url}" th:text="${r.title}" rel="noopener noreferrer"></a>
         <p class="article-note">
-          <span th:text="${r.kindLabel()}"></span> · <span th:text="${r.provider == 'pbinfo' ? 'PbInfo' : r.provider}"></span>
+          <span th:text="${r.kindLabel()}"></span> · <span th:text="${r.providerLabel()}"></span>
+          <span th:if="${r.language != null}" th:text="${' · ' + r.language}"></span>
+          <span th:if="${r.subcategory == 'Source practice set'}"> · Source practice set</span>
           <span th:if="${r.difficulty != null}" th:text="${' · ' + r.difficulty}"></span>
           <span th:if="${r.urlStatus != 'VERIFIED'}"> · Unverified link</span>
         </p>
@@ -35,13 +52,13 @@
     </ul>
     <nav aria-label="Learning resource pages" th:if="${learningResources.total > learningResources.limit}">
       <a th:if="${learningResources.offset > 0}"
-         th:href="@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},offset=${learningResources.offset - learningResources.limit})}"
-         th:attr="hx-get=@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},offset=${learningResources.offset - learningResources.limit})}"
+         th:href="@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},language=${resourceLanguage},difficulty=${resourceDifficulty},offset=${learningResources.offset - learningResources.limit})}"
+         th:attr="hx-get=@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},language=${resourceLanguage},difficulty=${resourceDifficulty},offset=${learningResources.offset - learningResources.limit})}"
          hx-target="#learning-resources" hx-swap="outerHTML">Previous</a>
       <span class="article-note" th:text="${learningResources.total + ' matching resources'}"></span>
       <a th:if="${learningResources.hasMore}"
-         th:href="@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},offset=${learningResources.offset + learningResources.limit})}"
-         th:attr="hx-get=@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},offset=${learningResources.offset + learningResources.limit})}"
+         th:href="@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},language=${resourceLanguage},difficulty=${resourceDifficulty},offset=${learningResources.offset + learningResources.limit})}"
+         th:attr="hx-get=@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},language=${resourceLanguage},difficulty=${resourceDifficulty},offset=${learningResources.offset + learningResources.limit})}"
          hx-target="#learning-resources" hx-swap="outerHTML">Next</a>
     </nav>
   </th:block>
