@@ -38,6 +38,13 @@ public class CatalogClient {
                 .retrieve().body(LearningResources.Page.class);
     }
 
+    public List<ConceptSummary> browse(int offset, int limit) {
+        var result = client.get().uri(builder -> builder.path("/api/v1/concepts")
+                .queryParam("offset", offset).queryParam("limit", limit).build())
+                .retrieve().body(new ParameterizedTypeReference<List<ConceptSummary>>() {});
+        return result == null ? List.of() : result;
+    }
+
     public SearchResults search(String query) {
         return client.get().uri(builder -> builder.path("/api/v1/search")
                 .queryParam("q", "{query}").build(query)).retrieve().body(SearchResults.class);

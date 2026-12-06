@@ -11,6 +11,41 @@
   ]);
   const predicateLabel = iri => readings.get(iri) || iri.split(/[/#]/).at(-1)
     ?.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ").toLowerCase() || iri;
+  const foundations = new Set("uses specializes hasProperty hasConstituentType hasInputStructure hasOperandType requiresPremise requiresAssumption requires subtypeOf containsSymbol hasFormulationComponent hasModelingAssumption hasDiscretization hasApproximation hasWeakFormulation invokesAlgorithm usesReferenceDistribution implementsAlgorithm".split(" "));
+  const applications = new Set("includedIn partOf implementedBy propertyOf supportsOperation represents canTarget canDescribe introducesEntityType computes solves guarantees appliesToModel analyzes recognizesExactly producesEstimate isSolutionOf estimates proves".split(" "));
+  const inverseReadings = new Map(Object.entries({
+    uses:"used by", specializes:"specializations", hasProperty:"property of", hasConstituentType:"constituent type of",
+    hasInputStructure:"accepted by", hasOperandType:"operations on this type", requiresPremise:"required as a premise by",
+    requiresAssumption:"assumed by", requires:"required by", subtypeOf:"subtypes", containsSymbol:"used as a symbol in",
+    hasFormulationComponent:"component of", hasModelingAssumption:"modeling assumption of", hasDiscretization:"discretization of",
+    hasApproximation:"approximation of", hasWeakFormulation:"weak formulation of", invokesAlgorithm:"invoked by",
+    usesReferenceDistribution:"reference distribution for", implementsAlgorithm:"implemented by", includedIn:"includes",
+    partOf:"has part", implementedBy:"implements", propertyOf:"has property", supportsOperation:"supported by",
+    represents:"represented by", canTarget:"targeted by", canDescribe:"described by", introducesEntityType:"introduced by",
+    computes:"computed by", solves:"solved by", guarantees:"guaranteed by", appliesToModel:"methods applied to this model",
+    analyzes:"analyzed by", recognizesExactly:"recognized by", producesEstimate:"estimate produced by",
+    isSolutionOf:"has solution", estimates:"estimated by", proves:"proved by"
+  }));
+  function perspective(edge, focus) {
+    const incoming = edge.object === focus;
+    const predicate = edge.predicate;
+    const name = predicate.startsWith(vocab) ? predicate.slice(vocab.length) : "";
+    if ([SKOS+"broader",SKOS+"broaderTransitive"].includes(predicate) || foundations.has(name))
+      return incoming ? "applications" : "foundations";
+    if ([SKOS+"narrower",SKOS+"narrowerTransitive"].includes(predicate) || applications.has(name))
+      return incoming ? "foundations" : "applications";
+    return edge.kind === "scientific" ? "other" : "context";
+  }
+  function relativeLabel(edge, focus) {
+    if (edge.subject === focus) return predicateLabel(edge.predicate);
+    if ([SKOS+"broader",SKOS+"broaderTransitive"].includes(edge.predicate)) return "narrower concept";
+    if ([SKOS+"narrower",SKOS+"narrowerTransitive"].includes(edge.predicate)) return "broader concept";
+    if ([SKOS+"related",SKOS+"exactMatch",SKOS+"closeMatch"].includes(edge.predicate)) return predicateLabel(edge.predicate);
+    return inverseReadings.get(edge.predicate.startsWith(vocab) ? edge.predicate.slice(vocab.length) : "")
+      || "incoming · " + predicateLabel(edge.predicate);
+  }
+  const layerLabel = edge => edge.kind === "association" || edge.kind === "mapping" ? "Contextual" :
+    edge.graph === "inferred" ? "Derived" : edge.graph === "asserted" ? "Asserted" : edge.graph;
   const graphUrl = (iri, params = {}) => "/graph/by-iri/data?" +
     new URLSearchParams({iri, depth:1, graph:"all", kind:"all", ...params});
   const conceptUrl = iri => "/concepts/by-iri?" + new URLSearchParams({iri});
@@ -66,9 +101,10 @@
       return deduplicate([...this.raw.values()].filter(e =>
         this.details.has(e.subject) && this.details.has(e.object)));
     }
-    direct(n) {
+    direct(n, mode = "all") {
       const neighbours = new Map();
       for (const e of this.edges()) {
+        if (mode !== "all" && perspective(e,n) !== mode) continue;
         const other = adjacent(e,n);
         if (!other) continue;
         const best = neighbours.get(other);
@@ -76,8 +112,8 @@
       }
       return neighbours;
     }
-    ranked(n) {
-      return [...this.direct(n)].sort(([a,x],[b,y]) => specificity(y)-specificity(x) ||
+    ranked(n, mode = "all") {
+      return [...this.direct(n, mode)].sort(([a,x],[b,y]) => specificity(y)-specificity(x) ||
         // Prefer specific scientific and narrower neighbourhoods over climbing to hubs.
         Number(x.subject === n && x.predicate === SKOS+"broader") -
         Number(y.subject === n && y.predicate === SKOS+"broader") ||
@@ -116,7 +152,8 @@
         return null;
       }
     }
-    orderedDirect() {
+    orderedDirect(mode = "all") {
+      if (mode !== "all") return this.ranked(this.root, mode);
       const current = new Map(this.ranked(this.root));
       const known = new Set(this.rootOrder);
       for (const id of current.keys()) if (!known.has(id)) this.rootOrder.push(id);
@@ -132,12 +169,15 @@
           await this.load(this.root,deadline,kind);
         }
       }
-      this.rootOrder = this.ranked(this.root).map(([id])=>id);
+      const ranked = this.ranked(this.root);
+      const firstFoundations = ranked.find(([,e]) => perspective(e,this.root) === "foundations");
+      const firstApplications = ranked.find(([,e]) => perspective(e,this.root) === "applications");
+      this.rootOrder = [...new Set([firstFoundations,firstApplications,...ranked].filter(Boolean).map(([id])=>id))];
       return root;
     }
-    async select({budget,offset=0,expanded=false,deadline=Date.now()+MAX_RUN_MS}) {
+    async select({budget,offset=0,expanded=false,mode="all",deadline=Date.now()+MAX_RUN_MS}) {
       budget = Math.max(2,Math.min(MAX_VISIBLE,budget));
-      const direct = this.orderedDirect();
+      const direct = this.orderedDirect(mode);
       const directIds = new Set(direct.map(([iri])=>iri));
       const picked = new Map([[this.root,{iri:this.root,layer:0,parent:null,pathCost:0}]]);
       const directPage = direct.slice(offset,offset+budget-1);
@@ -147,7 +187,7 @@
       let layer = 1, deferred = false;
       // The display budget, not a hop count, governs breadth-first expansion.
       // Complete each visible frontier before admitting the next layer.
-      while (frontier.length && picked.size < budget) {
+      while (mode === "all" && frontier.length && picked.size < budget) {
         const branches = [];
         for (const parent of frontier) {
           const loaded = await this.load(parent,deadline);
@@ -199,7 +239,7 @@
       const drawn = [...primary].sort(([a,x],[b,y])=>Number(treePairs.has(b))-Number(treePairs.has(a)) ||
         specificity(y)-specificity(x)).slice(0,MAX_DRAWN).map(([,e])=>e);
       // All known relations between visible nodes remain available in the inspector.
-      const currentDirect = this.orderedDirect();
+      const currentDirect = this.orderedDirect(mode);
       const canGrow = picked.size >= budget || deferred || frontier.length > 0;
       return {nodes:[...picked.values()],edges:allEdges,drawn,
         directCount:currentDirect.length,directShown:directPage.length,offset,
@@ -208,7 +248,7 @@
         truncated:this.apiTruncated, limited:this.limitReached, failed:this.failed};
     }
   }
-  const api = {predicateLabel,graphUrl,conceptUrl,adjacent,deduplicate,specificity,budgets,Neighborhood,
+  const api = {predicateLabel,relativeLabel,perspective,layerLabel,graphUrl,conceptUrl,adjacent,deduplicate,specificity,budgets,Neighborhood,
     MAX_REQUESTS,MAX_RAW_EDGES,MAX_VISIBLE,MAX_DRAWN,MAX_RUN_MS};
   if (typeof module !== "undefined" && module.exports) module.exports=api;
   else scope.CurriculaNeighborhood=api;

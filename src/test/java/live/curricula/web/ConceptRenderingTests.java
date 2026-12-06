@@ -156,7 +156,8 @@ class ConceptRenderingTests {
         assertTrue(overview.body().contains("data-iri=\"" + DPLL + "\""));
         assertTrue(overview.body().contains("neighborhood-model.js"));
         assertTrue(overview.body().contains("concept-neighborhood.js"));
-        assertTrue(overview.body().contains("Open full graph"));
+        assertTrue(overview.body().contains("id=\"neighborhood-dialog\""));
+        assertTrue(overview.body().contains("Open standalone graph"));
         assertTrue(request("/concepts/dpll-algorithm?view=connections").body()
                 .contains("id=\"concept-neighborhood\""));
         assertFalse(request("/concepts/dpll-algorithm?view=provenance").body()

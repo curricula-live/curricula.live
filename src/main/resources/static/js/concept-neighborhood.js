@@ -12,6 +12,36 @@
   const root = section.dataset.iri, ns = "http://www.w3.org/2000/svg";
   let selected = root, view, offset=0, budget=0, max=0, pending=false, expanded=false;
   const pageHistory=[];
+  const mode = section.querySelector("[data-perspective]");
+  const dialog = document.getElementById("neighborhood-dialog");
+  const frame = section.querySelector(".neighborhood-frame");
+  let opener = null, started = false;
+  const placeholder = document.createElement("div");
+  document.querySelectorAll("[data-open-neighborhood]").forEach(link => link.addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !dialog?.showModal) return;
+    event.preventDefault();
+    opener = link;
+    placeholder.style.height = frame.getBoundingClientRect().height + "px";
+    frame.before(placeholder);
+    dialog.querySelector("[data-expanded-graph]").append(frame);
+    dialog.showModal();
+    if (view) renderLayout();
+    else {
+      status.textContent = "Loading relationships…";
+      init();
+    }
+  }));
+  dialog?.addEventListener("close", () => {
+    placeholder.replaceWith(frame);
+    if (view) renderLayout();
+    opener?.focus({preventScroll:true});
+  });
+  mode.addEventListener("change", () => {
+    offset = 0;
+    pageHistory.length = 0;
+    selected = root;
+    refresh();
+  });
   const model = new M.Neighborhood(root, async (iri,kind,timeout) => {
     const controller = new AbortController();
     const timer = setTimeout(()=>controller.abort(),timeout);
@@ -55,15 +85,16 @@
     }
     inspector.append(top);
     window.PlannerCollection?.update();
-    const relevant=view.edges.filter(e=>M.adjacent(e,selected));
+    const relevant=view.edges.filter(e=>M.adjacent(e,selected) &&
+      (selected !== root || mode.value === "all" || M.perspective(e,selected) === mode.value));
     if(!relevant.length){inspector.append(element("p","No displayed relationships."));return;}
     const list=element("ul",null,"neighborhood-relations");
     for(const e of relevant){
       const other=M.adjacent(e,selected), li=element("li");
-      const pred=element("span",(e.subject===selected ? "→" : "←")+" "+relationLabel(e),"neighborhood-predicate");
+      const pred=element("span",M.relativeLabel(e,selected),"neighborhood-predicate");
       pred.title=e.predicate;
       const link=element("a",label(other));link.href=M.conceptUrl(other);
-      const layer=element("span",e.graph==="inferred"?"Derived":e.graph==="asserted"?"Asserted":e.graph,"neighborhood-layer");
+      const layer=element("span",M.layerLabel(e),"neighborhood-layer");
       li.append(pred,link,layer);
       if(e.records.length>1){
         const details=element("details",null,"neighborhood-records");
@@ -84,7 +115,14 @@
     inspector.append(details);
   }
   function renderLayout(restoreFocus=false) {
-    if(!view || view.nodes.length<2) return;
+    if(!view) return;
+    if (view.nodes.length < 2) {
+      buttons.replaceChildren();
+      svg.replaceChildren();
+      canvas.hidden = true;
+      return;
+    }
+    canvas.hidden = false;
     const w=Math.floor(canvas.clientWidth);
     if(w<160)return;
     const cols=w<450?2:w<670?3:4, gap=16, padding=16;
@@ -229,9 +267,13 @@
     pending=true;more.disabled=next.disabled=previous.disabled=true;
     status.textContent="Selecting local neighbourhood…";canvas.setAttribute("aria-busy","true");
     try{
-      view=await model.select({budget,offset,expanded,deadline});
+      let perspective;
+      do {
+        perspective = mode.value;
+        view=await model.select({budget,offset,expanded,mode:perspective,deadline});
+      } while (perspective !== mode.value);
       if(!view.nodes.some(n=>n.iri===selected))selected=root;
-      if(view.nodes.length<2){section.hidden=true;return;}
+      if(view.nodes.length<2 && mode.value==="all"){section.hidden=true;return;}
       renderLayout();renderInspector();
     }finally{
       pending=false;canvas.removeAttribute("aria-busy");
@@ -242,12 +284,15 @@
   next.addEventListener("click",async()=>{pageHistory.push(offset);offset+=view.directShown;selected=root;await refresh();});
   previous.addEventListener("click",async()=>{offset=pageHistory.pop()??0;selected=root;await refresh();});
   async function init(){
+    if (started) return;
+    started = true;
     try{
       const deadline=Date.now()+M.MAX_RUN_MS;
       const rootResult=await model.prepare(deadline);
-      if(!rootResult)return;
+      if(!rootResult){status.textContent="Relationships are temporarily unavailable.";return;}
       const direct=model.direct(root);
       if(!direct.size){
+        status.textContent = "No recorded relationships are available in this graph.";
         if(model.rootTruncated){
           section.hidden=false;canvas.hidden=true;inspector.hidden=true;
           status.textContent="The bounded query did not return any canonical neighbours. The result was truncated.";
@@ -265,8 +310,8 @@
         lastWidth=width;
         const limits=M.budgets(width,view.directCount,model.edges().filter(e=>M.adjacent(e,root)).length);
         const adjusted=expanded?Math.min(budget,limits.max):limits.initial;
-        if(!pending && adjusted!==budget){
-          budget=adjusted;offset=0;pageHistory.length=0;refresh();
+        if(!pending && !dialog?.open && offset===0 && adjusted>budget){
+          budget=adjusted;refresh();
         }else renderLayout();
       }).observe(canvas);
     }catch{section.hidden=true;}

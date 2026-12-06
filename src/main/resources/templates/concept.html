@@ -19,24 +19,27 @@
   <p th:if="${unavailable}" class="notice" role="status">The knowledge service is temporarily unavailable.</p>
   <p th:if="${concept == null and !unavailable}" class="notice">Concept not found.</p>
   <article th:if="${concept != null}">
-    <h1 th:text="${concept.label}">Concept label</h1>
-    <button class="planner-collect" type="button" th:attr="data-collect-iri=${concept.iri},data-collect-label=${concept.label},data-collect-slug=${concept.slug}">+ Collect</button>
+    <div class="article-intro-heading"><h1 th:text="${concept.label}">Concept label</h1>
+    <button class="planner-collect" type="button" th:attr="data-collect-iri=${concept.iri},data-collect-label=${concept.label},data-collect-slug=${concept.slug}">Collect</button></div>
     <ul class="article-aliases" aria-label="Alternative terminology" th:if="${aliases != null and !aliases.isEmpty()}">
       <li th:each="alias : ${aliases}" th:text="${alias.text}" th:lang="${alias.language ?: null}">Alternative name</li>
     </ul>
     <div class="article-definitions" id="definitions" th:unless="${definitions.isEmpty()}">
       <p th:each="definition : ${definitions}" data-math th:text="${definition.text}"
          th:lang="${definition.language ?: null}">Definition</p>
+      <a th:if="${slug != null}" class="article-note" th:href="@{/concepts/{slug}/evidence(slug=${slug})}">Citations and sources</a>
     </div>
 
     <nav class="article-nav" aria-label="Concept views">
       <a th:href="${overviewUrl}" th:attr="aria-current=${activeView == 'overview' ? 'page' : null}">Overview</a>
       <a th:href="${connectionsUrl}" th:attr="aria-current=${activeView == 'connections' ? 'page' : null}">Connections</a>
-      <a th:href="${graphUrl}">Explore relationship graph</a>
+      <a th:href="${graphUrl}" data-open-neighborhood>Explore relationship graph</a>
     </nav>
 
     <p th:if="${articleSectionUnavailable}" class="article-note" role="status">Some concept information is temporarily unavailable.</p>
     <div th:replace="~{fragments/scientific-article :: sections}"></div>
+    <div th:if="${activeView == 'overview' and learningResources != null and learningResources.total > 0}"
+         th:replace="~{fragments/learning-resources :: section}"></div>
     <th:block th:if="${activeView == 'overview'}">
       <section th:unless="${articleCrossReferences.isEmpty()}" class="article-section" id="article-cross-references">
         <h2>Scientific cross-references</h2>
@@ -61,9 +64,11 @@
           </li>
         </ul>
       </section>
-      <section th:unless="${scientificLinks.isEmpty()}" id="connections" class="article-section">
+      <section th:if="${!foundationStatements.isEmpty() or !applicationStatements.isEmpty() or !scientificStatements.isEmpty()}" id="connections" class="article-section">
         <h2>Scientific relationships</h2>
-        <dl th:replace="~{fragments/concept-statements :: groups(${scientificLinks})}"></dl>
+        <div th:unless="${foundationStatements.isEmpty()}"><h3>Foundations and structure</h3><dl th:replace="~{fragments/concept-statements :: groups(${foundationLinks})}"></dl></div>
+        <div th:unless="${applicationStatements.isEmpty()}"><h3>Applications and dependents</h3><dl th:replace="~{fragments/concept-statements :: groups(${applicationLinks})}"></dl></div>
+        <div th:unless="${scientificLinks.isEmpty()}"><h3>Other scientific relationships</h3><dl th:replace="~{fragments/concept-statements :: groups(${scientificLinks})}"></dl></div>
       </section>
       <section th:unless="${contextLinks.isEmpty()}" class="article-section">
         <h2>Classification and related concepts</h2>
@@ -73,9 +78,11 @@
          th:href="${connectionsUrl}">See recorded relationships</a>
     </th:block>
     <th:block th:if="${activeView == 'connections'}">
-      <section th:unless="${scientificStatements.isEmpty()}" id="connections" class="article-section section-current">
+      <section th:if="${!foundationStatements.isEmpty() or !applicationStatements.isEmpty() or !additionalScientificStatements.isEmpty()}" id="connections" class="article-section section-current">
         <h2>Scientific relationships</h2>
-        <ol th:replace="~{fragments/concept-statements :: list(${scientificStatements}, 100)}"></ol>
+        <div th:unless="${foundationStatements.isEmpty()}"><h3>Foundations and structure</h3><ol th:replace="~{fragments/concept-statements :: list(${foundationStatements}, 100)}"></ol></div>
+        <div th:unless="${applicationStatements.isEmpty()}"><h3>Applications and dependents</h3><ol th:replace="~{fragments/concept-statements :: list(${applicationStatements}, 100)}"></ol></div>
+        <div th:unless="${additionalScientificStatements.isEmpty()}"><h3>Other scientific relationships</h3><ol th:replace="~{fragments/concept-statements :: list(${additionalScientificStatements}, 100)}"></ol></div>
       </section>
       <section th:unless="${otherStatements.isEmpty()}" class="article-section">
         <h2>Classification and related concepts</h2>
@@ -88,9 +95,12 @@
              class="article-section concept-neighborhood" hidden th:attr="data-iri=${concept.iri}">
       <div class="neighborhood-heading">
         <h2>Concept neighbourhood</h2>
-        <a th:href="${graphUrl}">Open full graph →</a>
+        <a th:href="${graphUrl}" data-open-neighborhood>Expand graph</a>
       </div>
       <div class="neighborhood-frame">
+        <label class="neighborhood-perspective">Perspective
+          <select data-perspective><option value="all">All relationships</option><option value="foundations">Foundations and structure</option><option value="applications">Applications and dependents</option></select>
+        </label>
         <div class="neighborhood-canvas" role="group" aria-label="Interactive directed concept neighbourhood">
           <svg aria-hidden="true" focusable="false"></svg>
           <div class="neighborhood-nodes"></div>
@@ -102,16 +112,24 @@
           <button type="button" data-more hidden>Show more</button>
           <button type="button" data-next hidden>More direct neighbours →</button>
         </div>
+        <p class="neighborhood-status article-note" role="status" aria-live="polite"></p>
       </div>
-      <p class="neighborhood-status article-note" role="status" aria-live="polite"></p>
     </section>
+    <dialog th:if="${activeView == 'overview' or activeView == 'connections'}" id="neighborhood-dialog" aria-labelledby="neighborhood-dialog-title">
+      <div class="neighborhood-heading"><h2 id="neighborhood-dialog-title" th:text="${concept.label + ' relationships'}">Relationships</h2>
+        <form method="dialog"><button autofocus>Close graph</button></form>
+      </div>
+      <div data-expanded-graph></div>
+      <a th:href="${graphUrl}">Open standalone graph</a>
+    </dialog>
 
     <section class="article-section" th:unless="${derivations.isEmpty()}">
       <h2>Derived taxonomy</h2>
-      <p class="article-note">These broader connections follow from two asserted SKOS broader relations. They describe the classification.</p>
+      <p class="article-note">Each connection follows from two asserted links in the classification.</p>
       <ol class="article-statements">
         <li th:each="derivation : ${derivations}">
-          <span th:text="${concept.label}"></span> has a broader concept through the hierarchy,
+          <span th:text="${concept.label}"></span>
+          <span th:text="${derivation.narrower ? ' has a narrower concept through the hierarchy,' : ' has a broader concept through the hierarchy,'}"></span>
           <a th:href="@{/concepts/by-iri(iri=${derivation.broader})}" th:text="${derivation.label}"></a>.
           <details><summary>Derivation premises</summary>
             <ol>
@@ -145,14 +163,13 @@
       <div id="related-results" aria-live="polite"></div>
     </section>
     <div th:replace="~{fragments/education :: education}"></div>
-    <div th:if="${activeView == 'overview' and learningResources != null and learningResources.total > 0}"
-         th:replace="~{fragments/learning-resources :: section}"></div>
+
 
     <section class="article-section" th:if="${activeView == 'provenance' and !evidence.isEmpty()}">
       <h2>Provenance</h2>
       <p th:if="${!evidence.isEmpty()}" class="article-note">Recorded outgoing assertion witnesses, up to 100 results.</p>
       <details th:each="item : ${evidence}">
-        <summary th:text="${item.identifier ?: item.assertionIri}">Assertion</summary>
+        <summary><span th:text="${item.statementType()}">Statement</span><small th:if="${item.identifier != null}" th:text="${item.identifier}">Source record</small></summary>
         <dl class="article-metadata">
           <dt>Assertion</dt><dd th:text="${item.assertionIri}"></dd>
           <dt>Predicate</dt><dd th:text="${item.predicate}"></dd>

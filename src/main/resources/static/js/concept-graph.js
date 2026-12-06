@@ -13,8 +13,8 @@
   const direction = document.querySelector("#graph-direction");
   const width = 900;
   const height = 650;
-  const maxNodes = 200;
-  const maxEdges = 200;
+  const maxNodes = 80;
+  const maxEdges = 120;
 
   const rootSlug = app.dataset.slug || app.dataset.iri;
   const facets = { domains: new Set(), predicates: new Set() };
@@ -95,35 +95,42 @@
     select.value = values.has(current) ? current : "";
   }
 
-  function mergeNeighborhood(next, previous) {
-    const nodes = new Set(previous?.nodes ?? []);
+  function mergeNeighborhood(next, previous, hops) {
+    const semantics = window.CurriculaNeighborhood;
+    const nodes = new Set(previous?.nodes ?? [next.root]);
     const edges = new Map(previous?.edges ?? []);
-    let truncated = next.truncated || previous?.truncated || false;
-
-    for (const node of next.nodes) {
-      if (nodes.size >= maxNodes && !nodes.has(node)) {
-        truncated = true;
-        continue;
+    const limit = Math.min(maxNodes, previous ? nodes.size + 10 : 4 + 10 * Number(hops));
+    const priorities = {scientific:4, taxonomy:3, other:2, association:1, mapping:0};
+    const ranked = semantics.deduplicate(next.edges).sort((a,b) =>
+      (priorities[b.kind] ?? 0) - (priorities[a.kind] ?? 0) ||
+      Number(b.graph === "asserted") - Number(a.graph === "asserted"));
+    const direct = ranked.filter(edge => semantics.adjacent(edge, next.root));
+    const first = ["foundations","applications"].map(mode =>
+      direct.find(edge => semantics.perspective(edge,next.root) === mode)).filter(Boolean);
+    const candidates = [...new Set([...first,...ranked])];
+    let grew = true;
+    while (grew && nodes.size < limit) {
+      grew = false;
+      for (const edge of candidates) {
+        if (nodes.size >= limit) break;
+        if (nodes.has(edge.subject) === nodes.has(edge.object)) continue;
+        nodes.add(nodes.has(edge.subject) ? edge.object : edge.subject);
+        grew = true;
       }
-      nodes.add(node);
     }
+    let truncated = next.truncated || previous?.truncated || next.nodes.some(node => !nodes.has(node));
     for (const edge of next.edges) {
-      const key = edgeKey(edge);
-      if (!nodes.has(edge.subject) || !nodes.has(edge.object) || (edges.size >= maxEdges && !edges.has(key))) {
-        truncated = true;
-        continue;
-      }
-      if (!edges.has(key)) edges.set(key, edge);
       facets.predicates.add(edge.predicate);
+      if (!nodes.has(edge.subject) || !nodes.has(edge.object)) continue;
+      const key = edgeKey(edge);
+      if (edges.size >= maxEdges && !edges.has(key)) { truncated = true; continue; }
+      if (!edges.has(key)) edges.set(key, edge);
     }
-
     const details = new Map(previous?.details ?? []);
     for (const detail of next.nodeDetails ?? []) {
-      if (!nodes.has(detail.iri)) continue;
-      details.set(detail.iri, detail);
+      if (nodes.has(detail.iri)) details.set(detail.iri, detail);
       for (const iri of detail.domains ?? []) facets.domains.add(iri);
     }
-
     return { root: previous?.root ?? next.root, nodes, edges, details, truncated };
   }
 
@@ -151,7 +158,7 @@
       const next = await requestJson(graphRequest(slug, "data", params), request.signal);
       if (request.signal.aborted) return;
       const originalFilters = graph?.filters;
-      graph = mergeNeighborhood(next, expand ? graph : null);
+      graph = mergeNeighborhood(next, expand ? graph : null, hops);
       graph.filters = expand ? originalFilters : params;
       if (!expand) camera = { x: 0, y: 0, scale: 1 };
       if (!expand || !selection) selection = { node: graph.root };
@@ -159,7 +166,7 @@
       updateFacet(predicate, facets.predicates);
       render();
       status.textContent = graph.nodes.size + " nodes · " + graph.edges.size + " directed statements"
-        + (graph.truncated ? " · Result limited. Narrow filters or reduce depth." : "")
+        + (graph.truncated ? " · Showing a selection. Expand a concept or narrow the filters." : "")
         + (graph.edges.size === 0 ? " · No statements match these filters." : "");
     } catch (error) {
       if (request.signal.aborted) return;
@@ -344,9 +351,12 @@
     const list = html("ul", "", "graph-statement-list");
     for (const edge of statements) {
       const outgoing = edge.subject === iri;
-      if (direction.value !== "all" && direction.value !== (outgoing ? "outgoing" : "incoming")) continue;
-      const text = (outgoing ? "Outgoing · " : "Incoming · ")
-        + nodeLabel(edge.subject) + " " + iriLabel(edge.predicate) + " " + nodeLabel(edge.object);
+      const semantics = window.CurriculaNeighborhood;
+      const filter = direction.value;
+      if (filter === "incoming" && outgoing || filter === "outgoing" && !outgoing) continue;
+      if (["foundations", "applications"].includes(filter) && semantics.perspective(edge, iri) !== filter) continue;
+      const text = semantics.relativeLabel(edge, iri) + " · " + nodeLabel(outgoing ? edge.object : edge.subject)
+        + " · " + semantics.layerLabel(edge);
       const button = html("button", text);
       button.type = "button";
       button.addEventListener("click", () => {

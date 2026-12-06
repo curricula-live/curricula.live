@@ -51,7 +51,45 @@ public final class ConceptArticle {
             Map.entry(VOCAB + "introducesEntityType", new DirectionLabels("Introduces", "Introduced by")),
             Map.entry(VOCAB + "computes", new DirectionLabels("Computes", "Computed by")),
             Map.entry(VOCAB + "solves", new DirectionLabels("Solves", "Solved by")),
+            Map.entry(VOCAB + "implementsAlgorithm", new DirectionLabels("Implements", "Implemented by")),
+            Map.entry(VOCAB + "invokesAlgorithm", new DirectionLabels("Invokes", "Invoked by")),
+            Map.entry(VOCAB + "containsSymbol", new DirectionLabels("Symbols", "Used as a symbol in")),
+            Map.entry(VOCAB + "hasFormulationComponent", new DirectionLabels("Formulation components", "Component of")),
+            Map.entry(VOCAB + "appliesToModel", new DirectionLabels("Applies to", "Methods applied to this model")),
+            Map.entry(VOCAB + "implementedBy", new DirectionLabels("Implemented by", "Implements")),
+            Map.entry(VOCAB + "subtypeOf", new DirectionLabels("Subtype of", "Subtypes")),
             Map.entry(VOCAB + "guarantees", new DirectionLabels("Guarantees", "Guaranteed by")));
+
+    private static final Set<String> FOUNDATION_OUTGOING = Set.of(
+            "uses", "specializes", "hasProperty", "hasConstituentType", "hasInputStructure", "hasOperandType",
+            "requiresPremise", "requiresAssumption", "requires", "subtypeOf", "containsSymbol", "hasFormulationComponent",
+            "hasModelingAssumption", "hasDiscretization", "hasApproximation", "hasWeakFormulation", "invokesAlgorithm",
+            "usesReferenceDistribution", "implementsAlgorithm");
+    private static final Set<String> APPLICATION_OUTGOING = Set.of(
+            "includedIn", "partOf", "implementedBy", "propertyOf", "supportsOperation", "represents", "canTarget",
+            "canDescribe", "introducesEntityType", "computes", "solves", "guarantees", "appliesToModel", "analyzes",
+            "recognizesExactly", "producesEstimate", "isSolutionOf", "estimates", "proves");
+
+    public static String perspective(Statement statement) {
+        String predicate = statement.assertion().predicate();
+        if (BROADER.equals(predicate) || predicate.equals(SKOS + "broaderTransitive"))
+            return statement.incoming() ? "applications" : "foundations";
+        if (predicate.equals(SKOS + "narrower") || predicate.equals(SKOS + "narrowerTransitive"))
+            return statement.incoming() ? "foundations" : "applications";
+        if (predicate.startsWith(VOCAB)) {
+            String name = predicate.substring(VOCAB.length());
+            if (FOUNDATION_OUTGOING.contains(name)) return statement.incoming() ? "applications" : "foundations";
+            if (APPLICATION_OUTGOING.contains(name)) return statement.incoming() ? "foundations" : "applications";
+            return "other";
+        }
+        return "scientific".equals(statement.assertion().kind()) ? "other" : "context";
+    }
+
+    public static String relativeReading(Statement statement) {
+        var headings = LINK_HEADINGS.get(statement.assertion().predicate());
+        if (headings == null) return statement.incoming() ? "Incoming · " + statement.reading() : statement.reading();
+        return statement.incoming() ? headings.incoming() : headings.outgoing();
+    }
 
     private ConceptArticle() {}
 
@@ -59,7 +97,7 @@ public final class ConceptArticle {
                             boolean incoming, Relationship assertion) {}
     public record Link(String iri, String label, boolean inferred) {}
     public record LinkGroup(String label, List<Link> links) {}
-    public record Derivation(String broader, String label, Statement first, Statement second) {}
+    public record Derivation(String broader, String label, Statement first, Statement second, boolean narrower) {}
 
     public static String label(String iri) {
         return iri.substring(Math.max(iri.lastIndexOf('/'), iri.lastIndexOf('#')) + 1)
@@ -89,10 +127,7 @@ public final class ConceptArticle {
         statements.stream().sorted(Comparator.comparing((Statement row) -> !"asserted".equals(row.assertion().graph()))
                 .thenComparing(row -> !LINK_HEADINGS.containsKey(row.assertion().predicate())))
                 .limit(limit).forEach(row -> {
-                    var headings = LINK_HEADINGS.get(row.assertion().predicate());
-                    String heading = headings == null
-                            ? (row.incoming() ? "Incoming · " : "") + row.reading()
-                            : row.incoming() ? headings.incoming() : headings.outgoing();
+                    String heading = relativeReading(row);
                     var links = groups.computeIfAbsent(heading, key -> new LinkedHashMap<>());
                     links.putIfAbsent(row.relatedIri(), new Link(row.relatedIri(),
                             row.incoming() ? row.subject() : row.object(), "inferred".equals(row.assertion().graph())));
@@ -135,23 +170,37 @@ public final class ConceptArticle {
         }
         var asserted = neighborhood.edges().stream()
                 .filter(edge -> BROADER.equals(edge.predicate()) && "asserted".equals(edge.graph()))
-                .filter(edge -> !edge.subject().equals(edge.object()))
-                .collect(Collectors.groupingBy(Relationship::subject, LinkedHashMap::new, Collectors.toList()));
-        var firstHops = asserted.getOrDefault(concept.iri(), List.of());
-        Set<String> direct = firstHops.stream().map(Relationship::object).collect(Collectors.toSet());
+                .filter(edge -> !edge.subject().equals(edge.object())).toList();
+        var broader = asserted.stream().collect(Collectors.groupingBy(Relationship::subject, LinkedHashMap::new, Collectors.toList()));
+        var narrower = asserted.stream().collect(Collectors.groupingBy(Relationship::object, LinkedHashMap::new, Collectors.toList()));
+        return java.util.stream.Stream.concat(
+                taxonomyPaths(concept, names, broader, false).stream(),
+                taxonomyPaths(concept, names, narrower, true).stream()).toList();
+    }
+
+    private static List<Derivation> taxonomyPaths(ConceptSummary concept, Map<String, String> names,
+                                                   Map<String, List<Relationship>> index, boolean narrower) {
+        var firstHops = index.getOrDefault(concept.iri(), List.of());
+        java.util.function.Function<Relationship, String> endpoint = narrower ? Relationship::subject : Relationship::object;
+        Set<String> direct = firstHops.stream().map(endpoint).collect(Collectors.toSet());
         var result = new LinkedHashMap<String, Derivation>();
         for (var first : firstHops) {
-            for (var second : asserted.getOrDefault(first.object(), List.of())) {
-                String target = second.object();
+            for (var second : index.getOrDefault(endpoint.apply(first), List.of())) {
+                String target = endpoint.apply(second);
                 if (concept.iri().equals(target) || direct.contains(target) || result.containsKey(target)) continue;
-                String intermediate = names.getOrDefault(first.object(), label(first.object()));
-                String destination = names.getOrDefault(target, label(target));
-                result.put(target, new Derivation(target, destination,
-                        new Statement(concept.label(), intermediate, first.object(), reading(BROADER), false, first),
-                        new Statement(intermediate, destination, target, reading(BROADER), false, second)));
+                var firstPremise = taxonomyPremise(narrower ? second : first, concept, names);
+                var secondPremise = taxonomyPremise(narrower ? first : second, concept, names);
+                result.put(target, new Derivation(target, names.getOrDefault(target, label(target)),
+                        firstPremise, secondPremise, narrower));
                 if (result.size() == 12) return List.copyOf(result.values());
             }
         }
         return List.copyOf(result.values());
+    }
+
+    private static Statement taxonomyPremise(Relationship edge, ConceptSummary focus, Map<String, String> names) {
+        String subject = focus.iri().equals(edge.subject()) ? focus.label() : names.getOrDefault(edge.subject(), label(edge.subject()));
+        String object = focus.iri().equals(edge.object()) ? focus.label() : names.getOrDefault(edge.object(), label(edge.object()));
+        return new Statement(subject, object, edge.object(), reading(BROADER), false, edge);
     }
 }
