@@ -10,30 +10,15 @@
     <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg></button>
   </form>
   <nav class="site-navigation" aria-label="Primary navigation">
-    <a href="/planner" data-planner-toggle th:attr="aria-current=${navSection == 'planning' ? 'true' : null}">Teacher Planning <span data-collection-count aria-label="Collected concepts"></span></a>
-    <span class="site-nav-divider" aria-hidden="true"></span>
-    <a th:if="${planningEnabled}" href="/teach" data-dialog="account-dialog" class="site-avatar" aria-label="Account" title="Account">
+    <a href="/planner" data-planner-toggle class="site-avatar workspace-avatar" aria-label="Teacher Planning" th:attr="aria-current=${navSection == 'planning' ? 'page' : null}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-4 2.8-6.2 6.5-6.2s5.9 2.2 6.5 6.2"/></svg>
+      <span class="workspace-count" data-collection-count aria-label="Collected concepts">0</span>
+      <span class="workspace-tooltip" aria-hidden="true">Teacher workspace</span>
     </a>
-    <button th:unless="${planningEnabled}" type="button" data-dialog="account-dialog" class="site-avatar" aria-label="Account" title="Account" disabled>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-4 2.8-6.2 6.5-6.2s5.9 2.2 6.5 6.2"/></svg>
-    </button>
   </nav>
-  <dialog id="account-dialog" class="site-dialog account-dialog" aria-labelledby="account-title">
-    <div class="dialog-panel">
-      <button class="dialog-close" type="button" data-dialog-close aria-label="Close Account" autofocus>×</button>
-      <h2 id="account-title" class="utility-title">Account</h2>
-      <th:block th:if="${planningEnabled}">
-        <p th:if="${signedIn}">Your teacher workspace is available.</p>
-        <p th:unless="${signedIn}">Sign in to access your teacher workspace.</p>
-        <a class="account-action" href="/teach" th:text="${signedIn ? 'Open teacher workspace' : 'Sign in'}">Sign in</a>
-      </th:block>
-      <p th:unless="${planningEnabled}">Account plans are unavailable. Teacher Planning saves drafts in this browser.</p>
-    </div>
-  </dialog>
   <script src="/js/site-dialogs.js" defer></script>
   <script src="/js/catalog-autocomplete.js?v=j009" defer></script>
-  <script src="/js/planner-collection.js?v=j006" defer></script>
-  <script src="/js/planner-drawer.js" defer></script>
+  <script src="/js/planner-collection.js?v=j010" defer></script>
+  <script src="/js/planner-drawer.js?v=j010" defer></script>
 </header>
 </body></html>

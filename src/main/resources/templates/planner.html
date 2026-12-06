@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Teacher Planning — curricula.live</title>
-  <link rel="stylesheet" href="/css/site.css?v=j009"><link rel="stylesheet" href="/css/calendar-planner.css?v=j008">
+  <link rel="stylesheet" href="/css/site.css?v=j010"><link rel="stylesheet" href="/css/calendar-planner.css?v=j010">
   <meta th:if="${_csrf != null}" name="csrf-token" th:content="${_csrf.token}">
   <meta th:if="${_csrf != null}" name="csrf-header" th:content="${_csrf.headerName}">
 </head>
@@ -12,7 +12,7 @@
 <main id="content" class="calendar-planner" tabindex="-1">
   <div class="calendar-header">
     <div><h1>Teacher Planning</h1><small>Local draft · saved in this browser</small></div>
-    <button id="annual-pdf" type="button">Download PDF</button>
+    <button id="annual-pdf" type="button" aria-label="Download PDF" title="Download annual teaching plan PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> PDF</button>
   </div>
   <div class="calendar-toolbar">
     <label>Lessons per week <input id="weekly-lessons" type="number" min="1" max="35" value="2" required></label>
@@ -42,7 +42,7 @@
     </form>
   </details>
   <details class="calendar-tools">
-    <summary>Teaching units, starters and exports</summary>
+    <summary>Units &amp; more</summary>
     <form id="calendar-unit"><label>New teaching unit <input name="unit" maxlength="120" required></label><button>Add unit</button></form>
     <form id="calendar-starter"><label>Suggested progression <select name="starter" required>
       <option value="">Choose a progression</option>
@@ -51,12 +51,21 @@
     </select></label><button>Add progression</button></form>
     <div class="calendar-actions"><button type="button" data-export="print">Print plan</button><button type="button" data-export="json">Export draft</button><button type="button" data-export="csv">Export CSV</button><button type="button" data-export="ics">Export calendar</button><button type="button" id="calendar-reset">Start a new plan</button><a th:if="${planningEnabled}" href="/teach" target="_top">Account plans</a></div>
   </details>
-  <details class="calendar-library">
+  <details class="calendar-library" open>
     <summary>Collected concepts <span data-collection-count></span></summary>
-    <p>Drag a concept to a period or select it and choose a period.</p>
+    <p class="calendar-hint">Drag to a period, or select a concept and choose a period.</p>
     <div id="calendar-collection"></div>
     <form id="calendar-search"><label>Find concepts <input name="q" type="search" required maxlength="160"></label><button>Search</button></form>
     <div id="calendar-results" aria-live="polite"></div>
+  </details>
+  <details class="workspace-signin">
+    <summary>Sign in <small>Coming soon</small></summary>
+    <p>Account sync is not available yet. You can continue planning locally.</p>
+    <div class="workspace-providers" aria-label="Future sign-in options">
+      <button type="button" disabled><span aria-hidden="true">G</span> Google</button>
+      <button type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1-4-2-6-2m12 4v-3.5c0-1 .4-1.6 1-2-3 .3-6-.9-6-5 0-1.2.4-2.2 1.1-3-.3-.8-.4-1.8 0-3 1.5 0 2.5.8 3 1a11 11 0 0 1 4 0c.5-.2 1.5-1 3-1 .4 1.2.3 2.2 0 3 .7.8 1.1 1.8 1.1 3 0 4.1-3 5.3-6 5"/></svg> GitHub</button>
+      <button type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Email</button>
+    </div>
   </details>
   <section id="calendar-conflicts" aria-label="Lessons to place" hidden></section>
   <section id="calendar-weeks" aria-label="Teaching weeks"></section>
@@ -67,7 +76,7 @@
   <section id="calendar-print" hidden></section>
 </main>
 <th:block th:unless="${embedded}"><footer th:replace="~{fragments/footer :: siteFooter}"></footer></th:block>
-<script th:if="${embedded}" src="/js/planner-collection.js?v=j006" defer></script>
+<script th:if="${embedded}" src="/js/planner-collection.js?v=j010" defer></script>
 <script src="/js/planner-starters.js?v=p003-2" defer></script>
 <script src="/js/planner-calendar.js" defer></script>
 <script src="/js/calendar-planner.js?v=j008" defer></script>

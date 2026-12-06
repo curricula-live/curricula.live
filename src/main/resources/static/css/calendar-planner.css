@@ -52,3 +52,53 @@
 
 #lesson-concept-results{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0 .7rem}
 #lesson-concept-results button{margin:0;padding:.35rem .65rem;font-size:.85rem}
+
+/* J010 — lightweight calendar, restrained control hierarchy. */
+@media screen {
+.calendar-planner{width:min(calc(100% - 2rem),1000px);margin:1.35rem auto 2.5rem;color:#25382e}
+.calendar-planner h1{font:400 clamp(1.7rem,4vw,2.4rem)/1.14 Georgia,"Times New Roman",serif;letter-spacing:-.035em;color:#22382b}
+.calendar-header>div>small{font-size:.76rem;color:#67766c;display:block;margin-top:.3rem}
+.calendar-header #annual-pdf{display:inline-flex;align-items:center;gap:.35rem;border-radius:6px;padding:.5rem .7rem;background:#315c47;border-color:#315c47;font-size:.82rem}
+#annual-pdf svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.calendar-toolbar{margin:.8rem 0 .4rem;padding:.7rem 0;border-bottom:1px solid #dfe7df;font-size:.85rem;gap:.5rem}
+.calendar-toolbar label{display:flex;align-items:center;gap:.5rem}
+#weekly-lessons{width:3.75rem;text-align:center;border-color:#d4dfd6;border-radius:5px}
+#calendar-capacity{font-size:.77rem;color:#637368}
+.calendar-planner details{padding:.52rem 0;border-color:#e4e9e3}
+.calendar-planner summary{font-size:.88rem;font-weight:550;color:#315c47}
+.calendar-planner details[open]>summary{margin-bottom:.4rem}
+.calendar-hint{margin:.4rem 0;color:#6b786f;font-size:.77rem}
+.calendar-planner input,.calendar-planner select,.calendar-planner textarea{border-color:#d4dfd6;border-radius:6px;padding:.45rem .55rem}
+.calendar-planner button{border-color:#d4dfd6;border-radius:6px}
+#calendar-collection button{font-size:.78rem;padding:.3rem .6rem;background:#f5f8f4;border-color:#dbe5db}
+#calendar-collection button[aria-pressed=true]{background:#e0ede3;border-color:#86a693}
+#calendar-collection>span{font-size:.78rem;color:#67766c}
+#calendar-search{align-items:end;gap:.4rem;margin:.5rem 0}
+#calendar-search label{flex:1}
+#calendar-search button{font-size:.8rem}
+.calendar-week{padding:.7rem 0;border-color:#e4e9e3;gap:.45rem}
+.calendar-week h2{font-size:.91rem;font-weight:600;letter-spacing:-.01em}
+.calendar-week h2 small{margin-top:.25rem;font-size:.72rem;color:#728075}
+.calendar-slot button{min-height:3.35rem;padding:.5rem .65rem;font-size:.83rem;border-radius:7px;line-height:1.35}
+.calendar-slot button[data-place]{background:#fbfcfa;color:#67766c;border:1px dashed #dbe3da}
+.calendar-slot button[data-place]:hover{border-color:#8fae9a;background:#edf4ed;color:#315c47}
+.calendar-slot button[data-edit]{background:#edf4ed;border-color:#d3e2d4;color:#264c39}
+.calendar-slot small{font-size:.71rem;color:#67766c;line-height:1.45}
+.calendar-planner .workspace-signin{padding:.45rem 0;margin-bottom:.65rem}
+.workspace-signin summary{font-size:.76rem;color:#67766c;font-weight:400}
+.workspace-signin summary small{margin-left:.35rem;font-size:.7rem;color:#7a877d}
+.workspace-signin p{font-size:.76rem;color:#67766c;margin:.35rem 0 .6rem}
+.workspace-providers{display:flex;flex-wrap:wrap;gap:.4rem}
+.calendar-planner .workspace-providers button{display:inline-flex;align-items:center;gap:.35rem;cursor:not-allowed;background:#f6f7f5;color:#78837b;border:1px solid #e0e5df;font-size:.76rem;padding:.4rem .55rem}
+.workspace-providers svg{width:.9rem;height:.9rem;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#calendar-editor{border:1px solid #d4dfd6;border-radius:12px;padding:1.15rem;box-shadow:0 15px 50px #17372b20}
+#calendar-editor .calendar-header h2{font:400 1.45rem Georgia,serif}
+#calendar-lesson{gap:.65rem}
+#calendar-lesson fieldset{border-radius:7px;padding:.65rem}
+#calendar-lesson fieldset legend{font-size:.82rem;color:#315c47}
+#calendar-lesson .calendar-actions{position:sticky;bottom:-1.15rem;background:#fff;padding:.7rem 0;gap:.4rem}
+#calendar-lesson .calendar-actions button{font-size:.82rem}
+#calendar-lesson .calendar-actions button[value=save]{background:#315c47;color:white;border-color:#315c47}
+#calendar-lesson [data-remove]{margin-left:auto;border-color:transparent;color:#875b50}
+@media(max-width:620px){.calendar-planner{width:calc(100% - 1.5rem);margin:.95rem auto 2rem}.calendar-week h2{display:flex;justify-content:space-between;align-items:baseline;gap:.4rem;margin:.1rem 0}.calendar-week h2 small{margin:0}.calendar-slots{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}}
+}

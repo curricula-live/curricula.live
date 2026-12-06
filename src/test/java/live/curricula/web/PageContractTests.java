@@ -32,7 +32,9 @@ class PageContractTests {
      String html = response.body();
      assertEquals(1, html.split("<header class=\"site-header\"", -1).length - 1, path);
      assertEquals(1, html.split("<footer class=\"site-footer\"", -1).length - 1, path);
-     assertTrue(html.contains("id=\"account-dialog\""), path);
+     assertTrue(html.contains("data-planner-toggle"), path);
+     assertTrue(html.contains("workspace-count"), path);
+     assertFalse(html.contains("id=\"account-dialog\""), path);
      assertTrue(html.contains("/js/site-dialogs.js"), path);
      for (String utility : new String[]{"about", "privacy", "contact"}) {
        assertTrue(html.contains("href=\"/" + utility + "\""), path);
