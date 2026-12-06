@@ -35,11 +35,13 @@ try{
  const settings=()=>ev('Object.fromEntries(new FormData(document.querySelector("#planner-settings")))');
  const plan=async()=>{await click('[data-action=generate]');await wait(()=>ev('document.querySelector("#planner-status").innerText.includes("Schedule generated")'),'schedule');return draft();};
  const attach=async slug=>{await ev('Array.from(document.querySelectorAll("#planner-collection [data-action=add-item]")).find(b=>b.dataset.value.endsWith("/'+slug+'")).click()');};
+ const adapter=process.argv.includes('--public-catalog-adapter');
+ const collectFromCatalog=async slug=>{await ev('(async()=>{const r=await fetch("/planner/starter-concept?slug="+encodeURIComponent('+q(slug)+'));if(!r.ok)throw Error("Concept unavailable");window.PlannerCollection.add((await r.json()).concept);})()');};
  const openConcepts=()=>click('details[data-detail^="concepts:"] > summary');
  const openAdvanced=()=>click('details[data-detail^="advanced:"] > summary');
  const menu=()=>click('.planner-global-actions .planner-menu>summary');
  const selectTemplate=async key=>ev('document.querySelector("#planner-template").value='+q(key)+';document.querySelector("#planner-template").dispatchEvent(new Event("change"))');
- const pdf=async name=>{await click('[data-action=export-pdf]');await wait(()=>ev('document.querySelector("#planner-status").innerText==="PDF downloaded."'),'PDF ready');await wait(()=>fs.stat(path.join(downloads,name)),'PDF download');return execFileSync('pdftotext',[path.join(downloads,name),'-'],{encoding:'utf8'});};
+ const pdf=async name=>{await click('[data-action=export-pdf]');await wait(()=>ev('document.querySelector("#planner-status").innerText==="PDF downloaded."'),'PDF ready');await wait(()=>fs.stat(path.join(downloads,name)),'PDF download');return execFileSync('pdftotext',[path.join(downloads,name),'-'],{encoding:'utf8'}).normalize('NFKC');};
  await nav('/planner');await ready('setup');
  assert.equal((await settings()).start,'2026-09-01');
  await ev('var f=document.querySelector("#planner-settings");f.elements.day3.value="120";f.elements.excluded.value="2026-12-23"');
@@ -48,7 +50,7 @@ try{
  let lessons=d.units.flatMap(u=>u.items);assert.ok(lessons.length>=10);assert.ok(lessons.some(l=>l.concepts.length>1));assert.ok(lessons.flatMap(l=>l.concepts).some(c=>c.placements?.length));
  assert.equal(await ev('document.querySelectorAll(".planner-inline-editor").length'),0);assert.equal(await ev('document.querySelector("#planner-library").hidden'),true);await screenshot('desktop-outline');
  await click('[data-action=item-edit]');await openConcepts();await click('[data-action=concept-context]');await wait(()=>ev('!!document.querySelector(".planner-context h4")'),'concept context');await click('[data-action=close-context]');await screenshot('desktop-lesson-editor');
- await nav('/concepts/binary-heap');await click('article [data-collect-slug="binary-heap"]');
+ if(adapter){await collectFromCatalog('binary-heap');}else{await nav('/concepts/binary-heap');await click('article [data-collect-slug="binary-heap"]');}
  await nav('/planner');await ready('sequence');await click('[data-action=item-edit]');await openConcepts();await attach('binary-heap');await openAdvanced();
  d=await draft();assert.ok(d.units[0].items[0].concepts.some(c=>c.slug==='binary-heap'));
  await ev('var f=document.querySelector("[data-edit-lesson]");f.elements.label.value="Binary representations and structures";f.elements.objectives.value="Compare representations";f.elements.crossCurricular.value="Matematică — numere și reprezentări";f.requestSubmit()');
@@ -65,7 +67,7 @@ try{
  const csv=await fs.readFile(path.join(downloads,'teaching-plan.csv'),'utf8');assert.match(csv,/Canonical IRIs/);assert.match(csv,/Matematică/);
  const downloaded=await pdf('teaching-plan.pdf');assert.match(downloaded,/Protected first lesson/);assert.match(downloaded,/Matematică/);assert.match(downloaded,/Binary number representation/);
  await cdp('Emulation.setEmulatedMedia',{media:'print'});const printedPdf=await cdp('Page.printToPDF',{printBackground:true});await fs.writeFile(path.join(downloads,'annual-plan.pdf'),Buffer.from(printedPdf.data,'base64'));await cdp('Emulation.setEmulatedMedia',{media:''});
- const printed=execFileSync('pdftotext',[path.join(downloads,'annual-plan.pdf'),'-'],{encoding:'utf8'});assert.match(printed,/Protected first lesson/);assert.match(printed,/Matematică/);
+ const printed=execFileSync('pdftotext',[path.join(downloads,'annual-plan.pdf'),'-'],{encoding:'utf8'});assert.match(printed.normalize('NFKC'),/Protected first lesson/);assert.match(printed,/Matematică/);
  console.log('PASS Cambridge workflow, hidden controls, context, cross-curricular edit, lock, manual move, persistence, CSV/ICS/JSON, actual PDF and print text');
  await menu();await click('[data-action=reset-plan]');await ev('document.querySelector("#planner-dialog").close()');assert.ok((await draft()).units.length>0);
  await menu();await click('[data-action=reset-plan]');await ev('document.querySelector("#planner-edit").requestSubmit()');await ready('setup');
@@ -74,11 +76,10 @@ try{
  await selectTemplate('computational-math');await click('[data-action=load-template]');await ready('sequence');d=await draft();
  assert.equal(d.title,'Computing and Mathematics');assert.equal(d.units.length,2);assert.ok(d.units.flatMap(u=>u.items).every(l=>l.crossCurricular&&l.concepts.length>0&&l.missingConcepts.length===0));
  await screenshot('cross-curricular-outline');
- const outline=await pdf('teaching-plan (1).pdf');assert.match(outline,/Course outline/);assert.match(outline,/Computational investigation/);
+ await fs.rename(path.join(downloads,'teaching-plan.pdf'),path.join(downloads,'scheduled-plan.pdf'));const outline=await pdf('teaching-plan.pdf');assert.match(outline,/Course outline/);assert.match(outline,/Computational investigation/);
  await menu();await click('[data-action=reset-plan]');await ev('var f=document.querySelector("#planner-edit");f.elements.backup.checked=false;f.elements.clearCollection.checked=true;f.requestSubmit()');await ready('setup');assert.equal(await count(),0);
  console.log('PASS reset cancellation, confirmed reset, backup, optional collection reset, cross-curricular starter, unscheduled PDF');
- await nav('/search?q=variable&category=concepts');await click('[data-collect-slug="program-variable"]');
- await nav('/concepts/programming-data-type');await click('article [data-collect-slug="programming-data-type"]');
+ if(adapter){await collectFromCatalog('program-variable');await collectFromCatalog('programming-data-type');}else{await nav('/search?q=variable&category=concepts');await click('[data-collect-slug="program-variable"]');await nav('/concepts/programming-data-type');await click('article [data-collect-slug="programming-data-type"]');}
  await nav('/planner');await ready('setup');await screenshot('desktop-setup');
  await ev('var f=document.querySelector("#planner-settings");f.elements.title.value="Introductory programming";f.elements.day3.value="60";f.requestSubmit()');
  await ready('sequence');await click('[data-action=new-unit]');await ev('document.querySelector("#planner-edit [name=name]").value="Foundations";document.querySelector("#planner-edit").requestSubmit()');
@@ -87,7 +88,7 @@ try{
  d=await draft();assert.equal(d.units[0].items[0].concepts.length,2);d=await plan();assert.ok(d.result.unscheduled.length>0);
  await click('[data-action=view][data-value=sequence]');await click('[data-action=item-edit]');await ev('var f=document.querySelector("[data-edit-lesson]");f.elements.minutes.value="120";f.requestSubmit()');d=await plan();assert.equal(d.result.unscheduled.length,0);
  console.log('PASS custom course, capacity resolution');
- for(const width of [800,390]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500});await delay(200);for(const v of ['setup','sequence','timeline','graph']){await click('[data-action=view][data-value='+v+']');await delay(150);const w=await ev('({scroll:document.documentElement.scrollWidth,inner:window.innerWidth})');assert.ok(w.scroll<=width+2&&w.inner<=width+2,v+' overflow '+JSON.stringify(w));await screenshot(width+'-'+v);}}
+ for(const width of [800,390]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500});await delay(200);for(const v of ['setup','sequence','timeline','graph']){if(v==='graph')await menu();await click('[data-action=view][data-value='+v+']');await delay(150);const w=await ev('({scroll:document.documentElement.scrollWidth,inner:window.innerWidth})');assert.ok(w.scroll<=width+2&&w.inner<=width+2,v+' overflow '+JSON.stringify(w));await screenshot(width+'-'+v);}}
  assert.deepEqual(errors,[]);console.log('PASS tablet and mobile stages, no JS exceptions');
  await fs.writeFile(path.join(output,'PASS.json'),JSON.stringify({base,workflowA:true,workflowB:true,reset:true,crossCurricular:true,pdf:true,errors},null,2));
 }catch(e){console.error(e);process.exitCode=1;}finally{ws?.close();browser.kill();await delay(200);await fs.rm(dir,{recursive:true,force:true}).catch(()=>{});}

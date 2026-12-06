@@ -174,3 +174,15 @@
  #planner-print article{padding:2mm 0;border-top:1px solid #ddd;break-inside:avoid}
  #planner-print article strong{font-size:10pt}
 }
+/* Override legacy global button spacing on this workspace only. */
+.planner-shell button{margin-top:0}
+.planner-shell .planner-lesson-row{line-height:1.35;min-height:36px;margin:0}
+.planner-shell .planner-course-unit>summary{padding:.5rem 0;margin:0}
+.planner-shell .planner-outline-add{padding:.35rem .65rem}
+.planner-shell .planner-outline-tools{align-items:center}
+.planner-shell .planner-toolbar h2{margin-bottom:.25rem}
+.planner-shell .planner-outline-meta{display:block}
+.planner-shell .planner-menu-items button{margin:0}
+.planner-shell .planner-inline-editor{max-width:none;margin:0}
+.planner-shell .planner-library-standalone{border-bottom:1px solid var(--pl-line);padding:0 0 .75rem;margin-bottom:.75rem}
+@media(max-width:650px){.planner-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
