@@ -1,6 +1,6 @@
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="education">
   <p th:if="${educationUnavailable}" class="article-note" role="status">Educational sources are temporarily unavailable.</p>
-  <section class="article-section" th:if="${education != null and education.available and
+  <section id="educational-perspectives" class="article-section" th:if="${education != null and education.available and
       ((education.prerequisites != null and !education.prerequisites.isEmpty()) or
        (education.curriculumMappings != null and !education.curriculumMappings.isEmpty()) or
        (education.teachingNotes != null and !education.teachingNotes.isEmpty()))}">

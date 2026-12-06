@@ -49,3 +49,6 @@
   #calendar-print tr { break-inside:avoid; }
   #calendar-print th, #calendar-print td { border:1px solid #999; padding:.35rem; text-align:left; vertical-align:top; white-space:pre-line; }
 }
+
+#lesson-concept-results{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0 .7rem}
+#lesson-concept-results button{margin:0;padding:.35rem .65rem;font-size:.85rem}

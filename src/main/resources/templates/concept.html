@@ -3,24 +3,27 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title th:text="${concept == null ? 'Concept — curricula.live' : concept.label + ' — curricula.live'}">Concept — curricula.live</title>
-  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/site.css?v=j008">
   <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
   <script defer src="/js/concept-math.js"></script>
   <script defer src="/js/concept-related.js"></script>
   <script defer src="/js/neighborhood-model.js"></script>
-  <script defer src="/js/concept-neighborhood.js"></script>
+  <script defer src="/js/concept-tabs.js?v=j008"></script>
 </head>
 <body class="concept-page">
 <header th:replace="~{fragments/header :: siteHeader}"></header>
 <main id="content" tabindex="-1" class="container article-container">
   <nav class="article-breadcrumb" aria-label="Breadcrumb"><a href="/search?category=concepts">Concepts</a>
-    <span th:each="subject : ${subjects}" th:text="${subject.label}">Subject</span>
+    <span th:each="subject : ${subjects}"><a th:href="@{/search(category='concepts',q=${subject.label})}" th:text="${subject.label}">Subject</a></span>
   </nav>
   <p th:if="${unavailable}" class="notice" role="status">The knowledge service is temporarily unavailable.</p>
   <p th:if="${concept == null and !unavailable}" class="notice">Concept not found.</p>
   <article th:if="${concept != null}">
     <div class="article-intro-heading"><h1 th:text="${concept.label}">Concept label</h1>
     <button class="planner-collect" type="button" th:attr="data-collect-iri=${concept.iri},data-collect-label=${concept.label},data-collect-slug=${concept.slug}">Collect</button></div>
+    <div class="article-topics" th:unless="${broaderTopics.isEmpty()}"><span>Broader topics</span>
+      <a th:each="topic : ${broaderTopics}" th:href="@{/concepts/by-iri(iri=${topic.iri})} + '#graph'" th:text="${topic.label}">Topic</a>
+    </div>
     <ul class="article-aliases" aria-label="Alternative terminology" th:if="${aliases != null and !aliases.isEmpty()}">
       <li th:each="alias : ${aliases}" th:text="${alias.text}" th:lang="${alias.language ?: null}">Alternative name</li>
     </ul>
@@ -33,7 +36,7 @@
     <nav class="article-nav" aria-label="Concept views">
       <a th:href="${overviewUrl}" th:attr="aria-current=${activeView == 'overview' ? 'page' : null}">Overview</a>
       <a th:href="${connectionsUrl}" th:attr="aria-current=${activeView == 'connections' ? 'page' : null}">Connections</a>
-      <a th:href="${graphUrl}" data-open-neighborhood>Explore relationship graph</a>
+      <a th:href="${graphUrl}" data-graph-tab>Explore relationship graph</a>
     </nav>
 
     <p th:if="${articleSectionUnavailable}" class="article-note" role="status">Some concept information is temporarily unavailable.</p>
@@ -91,37 +94,10 @@
       <p class="article-note" th:if="${relationshipsAtLimit}">Showing up to 100 relationships. Use the graph to narrow the results.</p>
     </th:block>
 
-    <section th:if="${activeView == 'overview' or activeView == 'connections'}" id="concept-neighborhood"
-             class="article-section concept-neighborhood" hidden th:attr="data-iri=${concept.iri}">
-      <div class="neighborhood-heading">
-        <h2>Concept neighbourhood</h2>
-        <a th:href="${graphUrl}" data-open-neighborhood>Expand graph</a>
-      </div>
-      <div class="neighborhood-frame">
-        <label class="neighborhood-perspective">Perspective
-          <select data-perspective><option value="all">All relationships</option><option value="foundations">Foundations and structure</option><option value="applications">Applications and dependents</option></select>
-        </label>
-        <div class="neighborhood-canvas" role="group" aria-label="Interactive directed concept neighbourhood">
-          <svg aria-hidden="true" focusable="false"></svg>
-          <div class="neighborhood-nodes"></div>
-        </div>
-        <div class="neighborhood-legend"><span>→ Asserted relationship</span><span class="neighborhood-inferred-key">Derived relationship</span><span class="neighborhood-context-key">Contextual concept</span></div>
-        <div class="neighborhood-inspector" aria-live="polite"></div>
-        <div class="neighborhood-controls">
-          <button type="button" data-previous hidden>Previous neighbours</button>
-          <button type="button" data-more hidden>Show more</button>
-          <button type="button" data-next hidden>More direct neighbours →</button>
-        </div>
-        <p class="neighborhood-status article-note" role="status" aria-live="polite"></p>
-      </div>
-    </section>
-    <dialog th:if="${activeView == 'overview' or activeView == 'connections'}" id="neighborhood-dialog" aria-labelledby="neighborhood-dialog-title">
-      <div class="neighborhood-heading"><h2 id="neighborhood-dialog-title" th:text="${concept.label + ' relationships'}">Relationships</h2>
-        <form method="dialog"><button autofocus>Close graph</button></form>
-      </div>
-      <div data-expanded-graph></div>
+    <section id="concept-neighborhood" class="article-section" data-tab-label="Graph" th:attr="data-iri=${concept.iri},data-graph-src=${graphUrl}">
+      <h2>Relationship graph</h2>
       <a th:href="${graphUrl}">Open standalone graph</a>
-    </dialog>
+    </section>
 
     <section class="article-section" th:unless="${derivations.isEmpty()}">
       <h2>Derived taxonomy</h2>

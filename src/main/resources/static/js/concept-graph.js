@@ -322,6 +322,7 @@
     if (detail?.iri) {
       const link = html("a", "Open concept");
       link.href = detail.slug ? endpoint(detail.slug, "") : "/concepts/by-iri?" + new URLSearchParams({ iri });
+      if (window.parent !== window) link.target = "_top";
       const button = html("button", "Expand one hop");
       button.type = "button";
       button.dataset.expand = "";
@@ -514,6 +515,11 @@
   });
   for (const control of [depth, kind, layer, domain, predicate]) {
     control.addEventListener("change", () => load(rootSlug, depth.value));
+  }
+  const options = new URLSearchParams(location.search);
+  for (const [key, control] of [['depth',depth],['kind',kind],['graph',layer],['direction',direction]]) {
+    const value = options.get(key);
+    if ([...control.options].some(option => option.value === value)) control.value = value;
   }
   load(rootSlug, depth.value);
 })();

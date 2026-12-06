@@ -1,5 +1,5 @@
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="sections">
-  <section class="article-section" th:each="section : ${structuredSections}">
+  <section class="article-section" th:each="section : ${structuredSections}" th:attr="data-tab-label=${section.title}">
     <h2 th:text="${section.title}"></h2>
     <ol class="article-statements scientific-entries">
       <li th:each="item : ${section.items}">

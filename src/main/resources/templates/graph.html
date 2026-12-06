@@ -2,12 +2,12 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Concept graph — curricula.live</title>
-<link rel="stylesheet" href="/css/site.css"><script src="/js/neighborhood-model.js" defer></script><script src="/js/concept-graph.js" defer></script></head>
-<body><div th:replace="~{fragments/header :: siteHeader}"></div>
+<link rel="stylesheet" href="/css/site.css?v=j008"><script src="/js/neighborhood-model.js" defer></script><script src="/js/concept-graph.js?v=j008" defer></script></head>
+<body th:classappend="${graphEmbedded} ? 'graph-embedded'"><th:block th:unless="${graphEmbedded}"><div th:replace="~{fragments/header :: siteHeader}"></div></th:block>
 <main id="content" tabindex="-1" class="container graph-page">
-<a th:if="${slug != null}" th:href="@{/concepts/{slug}(slug=${slug})}">Back to concept</a>
-<a th:if="${iri != null}" th:href="@{/concepts/by-iri(iri=${iri})}">Back to concept</a>
-<h1 th:if="${concept != null}" th:text="|Relationships of ${concept.label}|">Graph</h1>
+<a th:if="${slug != null and !graphEmbedded}" th:href="@{/concepts/{slug}(slug=${slug})}">Back to concept</a>
+<a th:if="${iri != null and !graphEmbedded}" th:href="@{/concepts/by-iri(iri=${iri})}">Back to concept</a>
+<h1 th:if="${concept != null and !graphEmbedded}" th:text="|Relationships of ${concept.label}|">Graph</h1>
 <p class="notice" th:if="${unavailable}">Knowledge service unavailable.</p>
 <p class="notice" th:if="${concept == null and !unavailable}">Concept not found.</p>
 <div th:if="${concept != null}" id="graph-app" th:attr="data-slug=${slug},data-iri=${iri}">
@@ -60,5 +60,5 @@
     </div>
   </div>
 </div>
-</main><div th:replace="~{fragments/footer :: siteFooter}"></div>
+</main><th:block th:unless="${graphEmbedded}"><div th:replace="~{fragments/footer :: siteFooter}"></div></th:block><script th:if="${graphEmbedded}" defer src="/js/planner-collection.js?v=j006"></script>
 </body></html>

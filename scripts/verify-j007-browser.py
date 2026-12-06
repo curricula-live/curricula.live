@@ -58,7 +58,7 @@ with sync_playwright() as playwright:
         expect(page.locator(".legacy-concept-result .legacy-result-meta")).to_have_count(0)
         expect(page.get_by_text("Archive search is unavailable", exact=False)).to_have_count(0)
     page.goto("/search?category=concepts&q=binry+serch")
-    expect(page.get_by_role("searchbox")).to_have_value("binry serch")
+    expect(page.get_by_role("combobox")).to_have_value("binry serch")
     page.get_by_role("link", name="Binary search", exact=True).click()
     expect(page.locator(".legacy-result-title").first).to_have_text("Binary search")
 
@@ -71,6 +71,7 @@ with sync_playwright() as playwright:
         exercises = page.locator("#learning-resources")
         reviewed += page.locator(".scientific-entries > li").count()
         if count:
+            page.get_by_role("navigation", name="Concept views").get_by_role("link", name="Exercises").click()
             expect(exercises).to_be_visible()
             expect(exercises.locator("ul.resource-list > li")).to_have_count(min(count, 3))
             if count > 3:
@@ -85,18 +86,16 @@ with sync_playwright() as playwright:
         assert reviewed > 0, "Qualified structured article content was absent"
 
     page.goto("/concepts/binary-search")
+    page.get_by_role("navigation", name="Concept views").get_by_role("link", name="Connections").click()
     expect(page.locator("#connections").get_by_text("Foundations and structure")).to_be_visible()
     expect(page.locator("#connections").get_by_text("Applications and dependents")).to_be_visible()
-    origin = page.url
-    page.get_by_role("link", name="Explore relationship graph").click()
-    graph = page.locator("#neighborhood-dialog")
-    expect(graph.locator(".neighborhood-node").first).to_be_visible(timeout=14000)
-    graph.locator("[data-perspective]").select_option("applications")
-    expect(graph.get_by_role("button", name="X-fast trie", exact=True)).to_be_visible()
-    assert graph.locator(".neighborhood-node").count() <= 15
-    page.keyboard.press("Escape")
-    assert page.url == origin
-    expect(page.get_by_role("link", name="Explore relationship graph")).to_be_focused()
+    page.get_by_role("navigation", name="Concept views").get_by_role("link", name="Graph").click()
+    graph = page.frame_locator(".concept-graph-frame")
+    expect(graph.locator("svg .graph-node").first).to_be_visible(timeout=14000)
+    graph.locator("#graph-direction").select_option("applications")
+    assert page.url.endswith("#graph")
+    page.get_by_role("navigation", name="Concept views").get_by_role("link", name="Overview").click()
+    expect(page.locator(".concept-graph-frame")).not_to_be_visible()
 
     page.goto("/concepts/binary-search/graph")
     expect(page.locator("svg .graph-node").first).to_be_visible(timeout=14000)

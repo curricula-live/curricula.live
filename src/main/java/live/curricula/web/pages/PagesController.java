@@ -42,7 +42,8 @@ public class PagesController {
     public String home() { return "home"; }
 
     @GetMapping("/concept-suggestions") @ResponseBody
-    public List<ConceptSummary> conceptSuggestions() {
+    public List<ConceptSummary> conceptSuggestions(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
         return suggestions.select();
     }
 
@@ -155,6 +156,7 @@ public class PagesController {
                         .encode().buildAndExpand(iri).toUriString()
                 : UriComponentsBuilder.fromPath("/concepts/{slug}/graph").encode().buildAndExpand(slug).toUriString());
         model.addAttribute("activeView", activeView);
+        model.addAttribute("broaderTopics", List.of());
         model.addAttribute("definitions", List.of());
         model.addAttribute("structuredSections", List.of());
         model.addAttribute("articleCrossReferences", List.of());
@@ -192,6 +194,15 @@ public class PagesController {
         if ("overview".equals(activeView) || "connections".equals(activeView)) {
             articleSection(model, () -> {
                 var relationships = slug == null ? client.relationshipsByIri(iri) : client.relationships(slug, "all");
+                // Direct asserted broader topics, not a hierarchy inferred from associations.
+                model.addAttribute("broaderTopics", relationships.stream()
+                        .filter(edge -> iri.equals(edge.subject()) && ConceptArticle.BROADER.equals(edge.predicate())
+                                && "asserted".equals(edge.graph()) && edge.object() != null
+                                && edge.object().startsWith("https://curricula.live/id/formal-sciences/concept/"))
+                        .map(edge -> new ConceptArticle.Link(edge.object(),
+                                edge.objectLabel() == null || edge.objectLabel().equals(edge.object())
+                                        ? ConceptArticle.label(edge.object()) : edge.objectLabel(), false))
+                        .distinct().limit(4).toList());
                 var statements = ConceptArticle.statements(concept, "overview".equals(activeView)
                         ? ConceptArticle.overviewRelationships(relationships) : relationships);
                 var scientific = statements.stream()
@@ -321,7 +332,8 @@ public class PagesController {
     }
 
     @GetMapping("/concepts/{slug}/graph")
-    public String graph(@PathVariable String slug, Model model, HttpServletResponse response) {
+    public String graph(@PathVariable String slug, @RequestParam(defaultValue = "false") boolean embedded, Model model, HttpServletResponse response) {
+        model.addAttribute("graphEmbedded", embedded);
         model.addAttribute("slug", slug);
         model.addAttribute("concept", null);
         model.addAttribute("unavailable", false);
@@ -335,7 +347,8 @@ public class PagesController {
     }
 
     @GetMapping("/graph/by-iri")
-    public String graphByIri(@RequestParam String iri, Model model, HttpServletResponse response) {
+    public String graphByIri(@RequestParam String iri, @RequestParam(defaultValue = "false") boolean embedded, Model model, HttpServletResponse response) {
+        model.addAttribute("graphEmbedded", embedded);
         addCanonical(iri, model, response);
         return "graph";
     }

@@ -157,7 +157,7 @@
       '<label>Activity<select name="type">' + types.map(type => '<option' + (item.type === type ? ' selected' : '') + '>' + type + '</option>').join('') + '</select></label>' +
       '<label>Teaching unit<select name="unit">' + plan.units.map(unit => '<option value="' + esc(unit.id) + '"' + (unit === current.unit ? ' selected' : '') + '>' + esc(unit.name) + '</option>').join('') + '</select></label>' +
       '<label>Period<select name="slot"><option value="">Unplaced</option>' + slotOptions.join('') + '</select></label>' +
-      '<fieldset><legend>Concepts</legend>' + (concepts.map(concept => '<label><input type="checkbox" name="concept" value="' + esc(concept.iri) + '"' +
+      '<fieldset id="lesson-concept-picker"><legend>Concepts</legend><label>Find a concept<input id="lesson-concept-query" type="search" autocomplete="off" placeholder="Search the catalog"></label><div id="lesson-concept-results" aria-live="polite"></div>' + (concepts.map(concept => '<label><input type="checkbox" name="concept" value="' + esc(concept.iri) + '"' +
         (item.concepts.some(c => c.iri === concept.iri) ? ' checked' : '') + '>' + esc(concept.label) +
         (concept.iri ? ' <a href="/concepts/by-iri?iri=' + encodeURIComponent(concept.iri) + '" target="_blank" rel="noopener" aria-label="Read ' + esc(concept.label) + ' (new tab)">↗</a>' : '') + '</label>').join('') || 'Collect a concept to add it here.') + '</fieldset>' +
       (item.concepts.length && lessons().length > 1 ?
@@ -297,6 +297,46 @@
     }
   });
 
+  let lessonSearchTimer, lessonSearchRequest;
+  $('calendar-lesson').addEventListener('input', event => {
+    if (event.target.id !== 'lesson-concept-query') return;
+    clearTimeout(lessonSearchTimer);
+    lessonSearchRequest?.abort();
+    const q = event.target.value.trim(), output = $('lesson-concept-results');
+    output.replaceChildren();
+    if (q.length < 2) return;
+    const controller = new AbortController();
+    lessonSearchRequest = controller;
+    lessonSearchTimer = setTimeout(async () => {
+      try {
+        const response = await fetch('/planner/catalog?q=' + encodeURIComponent(q), {signal:controller.signal});
+        if (!response.ok) throw Error();
+        const matches = await response.json();
+        if (controller.signal.aborted || output !== $('lesson-concept-results')) return;
+        output.replaceChildren();
+        for (const concept of matches.slice(0,8)) {
+          const button = document.createElement('button');
+          button.type = 'button'; button.textContent = concept.label + ' +';
+          button.addEventListener('click', () => {
+            if (!collection.add(concept)) { output.textContent = 'Collection unavailable or full.'; return; }
+            const picker = $('lesson-concept-picker');
+            let input = [...picker.querySelectorAll('input[name=concept]')].find(x => x.value === concept.iri);
+            if (!input) {
+              const label = document.createElement('label');
+              input = document.createElement('input'); input.type='checkbox'; input.name='concept'; input.value=concept.iri;
+              label.append(input, document.createTextNode(concept.label)); picker.append(label);
+            }
+            input.checked = true; button.textContent = concept.label + ' ✓'; button.disabled = true;
+          });
+          output.append(button);
+        }
+        if (!matches.length) output.textContent = 'No matching concepts.';
+      } catch { if (!controller.signal.aborted) output.textContent = 'Search temporarily unavailable.'; }
+    }, 240);
+  });
+  $('calendar-lesson').addEventListener('keydown', event => {
+    if (event.target.id === 'lesson-concept-query' && event.key === 'Enter') event.preventDefault();
+  });
   $('calendar-lesson').addEventListener('submit', event => {
     event.preventDefault();
     const current = lessons().find(entry => entry.item.id === editing);
