@@ -13,7 +13,7 @@
 <div th:if="${concept != null}" id="graph-app" th:attr="data-slug=${slug},data-iri=${iri}">
   <div class="graph-filters" aria-label="Neighborhood filters">
     <label>Depth
-      <select id="graph-depth"><option value="1">1 hop</option><option value="2" selected>2 hops</option>
+      <select id="graph-depth"><option value="1" selected>1 hop</option><option value="2">2 hops</option>
       <option value="3">3 hops</option><option value="4">4 hops</option><option value="5">5 hops</option></select>
     </label>
     <label>Relationship type

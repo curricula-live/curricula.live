@@ -58,18 +58,21 @@
     const valid = new Set(available.map(slot => slot.id));
     const conflicts = [];
     for (const {item} of entries) {
-      if (!valid.has(item.slot) || bySlot.has(item.slot)) conflicts.push(item);
+      if (!valid.has(item.slot) || bySlot.has(item.slot) || !calendar.fits(item)) conflicts.push(item);
       else bySlot.set(item.slot, item);
     }
     const countyPending = plan.calendar === 'ro' && !plan.county;
-    $('calendar-capacity').textContent = bySlot.size + ' of ' + available.length + ' lessons planned';
+    const reserved = [...bySlot.values()].filter(item => item.reserved).length;
+    $('calendar-capacity').textContent = (bySlot.size - reserved) + ' of ' + available.length + ' lessons planned' +
+      (reserved ? ' · ' + reserved + ' reserved' : '');
     $('weekly-lessons').value = plan.weekly;
     $('calendar-conflicts').hidden = !conflicts.length && !countyPending;
     $('calendar-conflicts').innerHTML =
       (countyPending ? '<p>Choose the county’s February break in Plan settings to confirm the remaining teaching weeks.</p>' : '') +
       (conflicts.length ? '<h2>Lessons to place</h2><ul>' + conflicts.map(item =>
         '<li><button type="button" data-edit="' + esc(item.id) + '">' + esc(item.label) + '</button>' +
-        (item.slot ? ' · ' + esc(item.slot.slice(0,10)) : '') + '</li>').join('') + '</ul>' : '');
+        (!calendar.fits(item) ? ' · ' + item.minutes + ' minutes needs an extended period' :
+          item.slot ? ' · ' + esc(item.slot.slice(0,10)) : '') + '</li>').join('') + '</ul>' : '');
     const groups = new Map();
     available.forEach(slot => {
       if (!groups.has(slot.week)) groups.set(slot.week, []);
@@ -85,7 +88,10 @@
           return '<li class="calendar-slot"><button type="button" data-slot="' + slot.id + '" ' + control +
             ' aria-label="' + esc('Week ' + slot.number + ', ' + name + (item ? ', ' + item.label : ', add lesson')) +
             '"><small>' + esc(name) + '</small>' + esc(item ? item.label : 'Add lesson') +
-            (item ? '<small>' + esc(item.type) + ' · ' + item.minutes + ' min</small>' : '') + '</button></li>';
+            (item ? '<small>' + esc(item.reserved ? 'Reserved' : item.type) + ' · ' + item.minutes + ' min' +
+              (item.concepts.length ? ' · ' + item.concepts.length + (item.concepts.length === 1 ? ' concept' : ' concepts') : '') +
+              (item.origin === 'legacy-generated' ? ' · Generated in earlier plan' :
+          item.origin === 'curated-starter' ? ' · Suggested progression' : '') + '</small>' : '') + '</button></li>';
         }).join('') + '</ol></section>';
     }).join('') || '<p>Review the dates and weekly timetable under Plan settings.</p>';
     if (focused && !editor.open) weeks.querySelector('[data-slot="' + CSS.escape(focused) + '"]')?.focus({preventScroll:true});
@@ -115,14 +121,24 @@
   function attach(slot, concepts) {
     const existing = lessons().find(entry => entry.item.slot === slot);
     const {item} = existing || newLesson(slot, concepts);
+    const before = item.concepts.length;
     if (existing) {
       item.concepts = [...new Map([...item.concepts, ...concepts].map(concept => [concept.iri, concept])).values()];
+    }
+    if (concepts.length) {
+      const added = existing ? item.concepts.length - before : concepts.length;
+      progress.textContent = added ? added + (added === 1 ? ' concept added to ' : ' concepts added to ') + item.label + '.'
+        : 'These concepts are already in ' + item.label + '.';
     }
     save();
     return item;
   }
 
   function move(item, slot) {
+    if (!calendar.fits(item)) {
+      progress.textContent = 'This lesson needs an extended period.';
+      return;
+    }
     const other = lessons().find(entry => entry.item !== item && entry.item.slot && entry.item.slot === slot)?.item;
     if (other) other.slot = item.slot;
     item.slot = slot;
@@ -154,8 +170,12 @@
       '<details><summary>Objectives, activities and duration</summary>' +
       '<label>Learning objectives or verified competencies<textarea name="objectives" maxlength="4000">' + esc(item.objectives) + '</textarea></label>' +
       '<label>Activities and observations<textarea name="notes" maxlength="4000">' + esc(item.notes) + '</textarea></label>' +
-      '<label>Cross-curricular connections<textarea name="crossCurricular" maxlength="3000">' + esc(item.crossCurricular) + '</textarea></label>' +
-      '<label>Duration (minutes)<input name="minutes" type="number" min="1" max="24000" required value="' + item.minutes + '"></label></details>' +
+      '<details' + (item.crossCurricular ? ' open' : '') + '><summary>Cross-curricular connections</summary>' +
+        '<label>Interdisciplinary note<textarea name="crossCurricular" maxlength="3000">' + esc(item.crossCurricular) + '</textarea></label></details>' +
+      '<label>Duration (minutes)<input name="minutes" type="number" min="1" max="24000" required value="' + item.minutes + '"></label>' +
+      '<label><span><input type="checkbox" name="extendedPeriod"' + (item.extendedPeriod ? ' checked' : '') +
+        '> This period has an approved longer duration</span></label>' +
+      '<label><span><input type="checkbox" name="reserved"' + (item.reserved ? ' checked' : '') + '> Reserve this period</span></label></details>' +
       (placements.length ? '<details><summary>Recorded curriculum references</summary><ul>' + placements.map(placement =>
         '<li>' + esc(placement.label || placement.value) + (/^https?:\/\//.test(placement.sourceIri || '') ?
           ' <a href="' + esc(placement.sourceIri) + '" target="_blank" rel="noopener">Source</a>' : '') + '</li>').join('') + '</ul></details>' : '') +
@@ -268,7 +288,6 @@
     const concepts = collection.read().filter(c => selected.has(c.iri));
     if (button.dataset.slot && concepts.length) {
       attach(button.dataset.slot, concepts);
-      progress.textContent = 'Concepts added. Select them again to clear your selection.';
     } else if (button.hasAttribute('data-place')) {
       const item = attach(button.dataset.slot, []).id;
       openEditor(lessons().find(entry => entry.item.id === item).item);
@@ -289,12 +308,18 @@
     const from = new Map([...collection.read(), ...item.concepts].map(c => [c.iri,c]));
     for (const name of ['label','type','objectives','notes','crossCurricular']) item[name] = data.get(name);
     item.minutes = Number(data.get('minutes'));
+    item.extendedPeriod = data.has('extendedPeriod');
+    item.reserved = data.has('reserved');
     item.concepts = [...wanted].map(iri => from.get(iri)).filter(Boolean);
     if (current.unit !== targetUnit) {
       current.unit.items = current.unit.items.filter(existing => existing !== item);
       targetUnit.items.push(item);
     }
-    move(item, data.get('slot'));
+    if (calendar.fits(item)) move(item, data.get('slot'));
+    else {
+      item.slot = '';
+      progress.textContent = 'Lesson kept intact under Lessons to place. Choose a longer period or revise its duration.';
+    }
     if (event.submitter?.value === 'move') {
       const destination = lessons().find(entry => entry.item.id === data.get('moveDestination'))?.item;
       const concept = from.get(data.get('moveConcept'));
@@ -307,7 +332,7 @@
     if (event.submitter?.value === 'duplicate') {
       const occupied = new Set(lessons().map(entry => entry.item.slot));
       const available = calendar.slots(plan);
-      const next = available.slice(available.findIndex(slot => slot.id === item.slot)+1).find(slot => !occupied.has(slot.id));
+      const next = calendar.fits(item) && available.slice(available.findIndex(slot => slot.id === item.slot)+1).find(slot => !occupied.has(slot.id));
       targetUnit.items.push({...structuredClone(item), id:uid(), slot:next?.id || ''});
       progress.textContent = next ? 'Lesson duplicated into the next free period.' : 'Duplicate added to lessons to place.';
     }
@@ -357,49 +382,84 @@
   }
   function exportRows() {
     const slots = calendar.slots(plan);
+    const periods = new Map(slots.map((slot, index) => [slot.id,{slot,index}]));
     const occupied = new Set();
     const rows = lessons().map(({unit, item}) => {
-      const slot = occupied.has(item.slot) ? null : slots.find(period => period.id === item.slot);
-      if (slot) occupied.add(item.slot);
-      return {unit, item, slot};
-    }).sort((a,b) => (a.slot?.id || '~').localeCompare(b.slot?.id || '~'));
+      const match = occupied.has(item.slot) || !calendar.fits(item) ? null : periods.get(item.slot);
+      if (match) occupied.add(item.slot);
+      return {unit, item, slot:match?.slot, order:match?.index ?? slots.length};
+    }).sort((a,b) => a.order - b.order);
     return {rows, total:slots.length, planned:occupied.size};
+  }
+
+  function annualPlan() {
+    const {rows, total, planned} = exportRows();
+    const ro = plan.language === 'ro';
+    const reserved = rows.filter(row => row.slot && row.item.reserved).length;
+    return {
+      language:plan.language, school:plan.school, teacher:plan.teacher, subject:plan.subject || plan.title,
+      group:plan.group, year:plan.start.slice(0,4) + '–' + plan.end.slice(0,4), syllabus:plan.syllabus,
+      weekly:plan.weekly, total, planned:planned - reserved, draft:planned !== total || !total || rows.length !== planned ||
+        (plan.calendar === 'ro' && !plan.county) || !plan.school || !plan.teacher || !plan.group || !(plan.subject || plan.title),
+      rows:rows.map(({unit,item,slot}) => ({
+        unit:ro && unit.name === 'Lesson sequence' ? 'Lecții planificate' : unit.name, objectives:item.objectives || '',
+        content:[item.label, item.reserved ? (ro ? 'Rezervă' : 'Reserved') : ro ? translated[types.indexOf(item.type)] : item.type,
+          item.concepts.filter(c => c.label !== item.label).map(c => c.label).join(', ')].filter(Boolean).join(' · '),
+        periods:1, date:slot ? (ro ? 'S' : 'W') + slot.number + ' · ' + (slot.date || slot.from + ' – ' + slot.to) : (ro ? 'Neprogramată' : 'Unplaced'),
+        observations:[item.notes,item.crossCurricular,item.minutes !== calendar.PERIOD_MINUTES ? item.minutes + ' min' : ''].filter(Boolean).join('\n')
+      }))
+    };
   }
 
   $('annual-pdf').addEventListener('click', async event => {
     const button = event.currentTarget;
     button.disabled = true;
-    const {rows, total, planned} = exportRows();
-    const ro = plan.language === 'ro';
+    const documentPlan = annualPlan();
     try {
       const headers = {'Content-Type':'application/json'};
       const csrf = document.querySelector('meta[name=csrf-token]')?.content;
       const header = document.querySelector('meta[name=csrf-header]')?.content;
       if (csrf && header) headers[header] = csrf;
-      const result = await fetch('/planner/annual-pdf', {method:'POST', headers, body:JSON.stringify({
-        language:plan.language, school:plan.school, teacher:plan.teacher, subject:plan.subject || plan.title,
-        group:plan.group, year:plan.start.slice(0,4) + '–' + plan.end.slice(0,4), syllabus:plan.syllabus,
-        weekly:plan.weekly, total, planned, draft:planned !== total || !total || rows.length !== planned ||
-          (plan.calendar === 'ro' && !plan.county) || !plan.school || !plan.teacher || !plan.group || !(plan.subject || plan.title),
-        rows:rows.map(({unit,item,slot}) => ({
-          unit:ro && unit.name === 'Lesson sequence' ? 'Lecții planificate' : unit.name, objectives:item.objectives || '',
-          content:[item.label, ro ? translated[types.indexOf(item.type)] : item.type, item.concepts.filter(c => c.label !== item.label).map(c => c.label).join(', ')].filter(Boolean).join(' · '),
-          periods:1, date:slot ? (ro ? 'S' : 'W') + slot.number + ' · ' + (slot.date || slot.from + ' – ' + slot.to) : (ro ? 'Neprogramată' : 'Unplaced'),
-          observations:[item.notes,item.crossCurricular,item.minutes !== 50 ? item.minutes + ' min' : ''].filter(Boolean).join('\n')
-        }))
-      })});
+      const result = await fetch('/planner/annual-pdf', {method:'POST', headers, body:JSON.stringify(documentPlan)});
       if (!result.ok || !result.headers.get('Content-Type')?.includes('application/pdf')) throw Error('PDF generation failed. Review the plan or export a draft.');
-      download(ro ? 'planificare-calendaristica-anuala.pdf' : 'annual-teaching-plan.pdf', await result.blob(), 'application/pdf');
+      download(documentPlan.language === 'ro' ? 'planificare-calendaristica-anuala.pdf' : 'annual-teaching-plan.pdf', await result.blob(), 'application/pdf');
       progress.textContent = 'Annual teaching plan downloaded.';
     } catch (error) { progress.textContent = error.message; }
     finally { button.disabled = false; }
   });
 
+  function populatePrint() {
+      const documentPlan = annualPlan();
+      const ro = documentPlan.language === 'ro';
+      const headings = ro ? ['Unitatea de învățare','Competențe / obiective','Conținuturi și activități','Ore','Săptămâna / data','Observații']
+        : ['Teaching unit','Competencies / objectives','Content and activities','Periods','Teaching week / date','Observations'];
+      const identification = ro ? ['Școala','Profesor','Disciplina','Clasa','Anul școlar','Programa']
+        : ['School','Teacher','Subject','Class','Academic year','Curriculum'];
+      const title = ro ? 'Planificare calendaristică anuală' : 'Annual teaching plan';
+      const print = $('calendar-print');
+      const values = [documentPlan.school,documentPlan.teacher,documentPlan.subject,documentPlan.group,documentPlan.year,documentPlan.syllabus];
+      print.innerHTML = '<h1>' + title + (documentPlan.draft ? (ro ? ' · PROIECT' : ' · DRAFT') : '') + '</h1><p>' +
+        identification.map((label,index) => label + ': ' + esc(values[index] || '__________________')).join('<br>') +
+        '</p><p>' + (ro ? 'Ore pe săptămână' : 'Periods per week') + ': ' + documentPlan.weekly +
+        ' · ' + (ro ? 'Total ore' : 'Total periods') + ': ' + documentPlan.total + '</p>' +
+        '<table><thead><tr>' + headings.map(heading => '<th scope="col">' + heading + '</th>').join('') +
+        '</tr></thead><tbody>' + documentPlan.rows.map(row => '<tr>' +
+          [row.unit,row.objectives,row.content,row.periods,row.date,row.observations].map(value => '<td>' + esc(value) + '</td>').join('') +
+          '</tr>').join('') + '</tbody></table>';
+  }
+  window.addEventListener('beforeprint', populatePrint);
+
   $('content').addEventListener('click', event => {
     const format = event.target.dataset.export;
     if (!format) return;
     const {rows} = exportRows();
-    if (format === 'json') download('teaching-draft.json', JSON.stringify({draft:plan, collection:collection.read()}, null, 2), 'application/json');
+    if (format === 'json') {
+      // The current textbook imports the v2 outline envelope. Slot IDs and calendar settings are additive.
+      const units = plan.units.map(unit => ({...unit, items:rows.filter(row => row.unit === unit).map(row => row.item)}));
+      const draft = {...plan, schemaVersion:2, calendarSchemaVersion:plan.schemaVersion, units};
+      download('teaching-draft.json', JSON.stringify({draft, collection:collection.read()}, null, 2), 'application/json');
+    }
+    if (format === 'print') window.print();
     if (format === 'csv') {
       const quote = value => '"' + String(value ?? '').replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"','""') + '"';
       const data = [['Date / week','Unit','Title','Minutes','Objectives','Concepts','Canonical IRIs','Cross-curricular connections'],

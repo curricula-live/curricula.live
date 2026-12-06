@@ -13,13 +13,18 @@
   <div th:if="${searched and !invalidQuery}" class="legacy-grouped-results">
     <section th:if="${category != 'connections'}" class="legacy-result-section" aria-labelledby="concept-results-title">
       <h1 id="concept-results-title">Concepts</h1>
-      <p th:if="${conceptsUnavailable}" class="legacy-result-message" role="status">Concept search is temporarily unavailable. Check whether the knowledge dataset is connected.</p>
-      <p th:if="${!conceptsUnavailable and #lists.isEmpty(results)}" class="legacy-result-message">No matching concepts.</p>
+      <p th:if="${conceptsUnavailable}" class="legacy-result-message" role="status">Concept search is temporarily unavailable. Please try again shortly.</p>
+      <p th:if="${!conceptsUnavailable and #lists.isEmpty(results)}" class="legacy-result-message">
+        No matching concepts.
+        <th:block th:if="${searchSuggestion != null}">Did you mean
+          <a th:href="@{/search(q=${searchSuggestion},category=${category})}" th:text="${searchSuggestion}">Suggested search</a>?
+        </th:block>
+        <span th:unless="${searchSuggestion != null}">Try a shorter term or another spelling.</span>
+      </p>
       <div class="legacy-result-list" th:unless="${#lists.isEmpty(results)}">
         <div class="planner-result-with-action" th:each="item : ${results}"><a class="legacy-concept-result"
            th:href="@{/concepts/{slug}(slug=${item.slug})}">
           <span class="legacy-result-title" th:text="${item.label}">Concept</span>
-          <span class="legacy-result-meta" th:text="${item.iri}">Canonical IRI</span>
         </a><button class="planner-collect" type="button" th:attr="data-collect-iri=${item.iri},data-collect-label=${item.label},data-collect-slug=${item.slug}">+ Collect</button></div>
       </div>
     </section>
@@ -41,8 +46,11 @@
       </div>
     </section>
   </div>
-  <div th:if="${searched and !invalidQuery and category != 'connections'}"
-       th:replace="~{fragments/archive-results :: archive}"></div>
+  <details th:if="${searched and !invalidQuery and category != 'connections' and !archiveResults.isEmpty()}"
+           class="legacy-archive-section">
+    <summary>Archived concepts</summary>
+    <div th:replace="~{fragments/archive-results :: archive}"></div>
+  </details>
   <section th:unless="${searched}" class="legacy-search-empty">
     <h1>Search knowledge.</h1>
     <p>Enter a concept or relationship above.</p>

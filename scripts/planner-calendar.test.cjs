@@ -41,3 +41,23 @@ test('legacy migration preserves protected dates, occurrence overrides and canon
   assert.equal(lesson.minutes, 60);
   assert.deepEqual(lesson.concepts, [concept]);
 });
+
+test('legacy empty drafts do not acquire generic reserves and fragmented assessments need placement', () => {
+  let id = 0;
+  const uid = () => 'lesson-' + ++id;
+  const draft = {units:[], start:'2026-09-07', end:'2026-09-20', sessions:[], excluded:[],
+    assessment:360, revision:360, reserve:180};
+  assert.deepEqual(calendar.migrate(draft, uid).units, []);
+  draft.units = [{id:'unit', name:'Tests', items:[{id:'assessment-one', label:'Test', minutes:50, type:'Assessment', concepts:[]}]}];
+  draft.result = {allocations:[
+    {taskId:'assessment-one', date:'2026-09-07', minutes:10},
+    {taskId:'assessment-one', date:'2026-09-09', minutes:40}
+  ]};
+  const rows = calendar.migrate(draft, uid).units[0].items;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].minutes, 50);
+  assert.equal(rows[0].slot, '');
+  assert.equal(rows[0].legacyPlacements.length, 2);
+  assert.ok(!calendar.fits({minutes:60}));
+  assert.ok(calendar.fits({minutes:60, extendedPeriod:true}));
+});

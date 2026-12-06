@@ -10,6 +10,8 @@
     ['2026-10-24', '2026-11-01'], ['2026-12-23', '2027-01-10'], ['2027-04-24', '2027-05-04']
   ];
   const holidays = new Set(['2026-10-05', '2026-11-30', '2026-12-01', '2027-04-30', '2027-06-01']);
+  const PERIOD_MINUTES = 50;
+  const fits = item => item.minutes <= PERIOD_MINUTES || item.extendedPeriod === true;
   const activity = {
     Teaching: 'Teaching', Consolidation: 'Consolidation', Exercises: 'Exercises', Test: 'Test', Exam: 'Exam',
     Revision: 'Consolidation', 'Feedback and remediation': 'Consolidation', Assessment: 'Test',
@@ -74,20 +76,32 @@
       values.push({id:uid(), slot:entry.date+'@'+index, minutes:entry.minutes, detail});
       allocations.set(entry.taskId, values);
     }
-    const migrateItem = item => (allocations.get(item.id) || [{id:item.id || uid(), slot:'', minutes:item.minutes || 50, detail:{}}]).map(entry => ({
-      ...item, id:entry.id, slot:entry.slot, minutes:entry.minutes, concepts:item.concepts || [],
-      label:entry.detail.title || item.label, type:activity[entry.detail.type || item.type] || 'Teaching',
-      objectives:entry.detail.objectives ?? item.objectives, notes:entry.detail.notes ?? item.notes,
-      crossCurricular:entry.detail.crossCurricular ?? item.crossCurricular
-    }));
+    function migrateItem(item) {
+      let entries = allocations.get(item.id) || [{id:item.id || uid(), slot:'', minutes:item.minutes || 50, detail:{}}];
+      const types = entries.map(entry => activity[entry.detail.type || item.type]);
+      if (types.some(type => type === 'Test' || type === 'Exam') &&
+          (entries.length > 1 || entries[0].minutes !== item.minutes)) {
+        const first = entries[0];
+        entries = [{...first, slot:'', minutes:item.minutes || entries.reduce((sum, entry) => sum + entry.minutes,0),
+          legacyPlacements:entries.map(entry => ({slot:entry.slot, minutes:entry.minutes, detail:entry.detail}))}];
+      }
+      return entries.map(entry => ({
+        ...item, id:entry.id, slot:entry.slot, minutes:entry.minutes, concepts:item.concepts || [],
+        label:entry.detail.title || item.label, type:activity[entry.detail.type || item.type] || 'Teaching',
+        objectives:entry.detail.objectives ?? item.objectives, notes:entry.detail.notes ?? item.notes,
+        crossCurricular:entry.detail.crossCurricular ?? item.crossCurricular,
+        legacyPlacements:entry.legacyPlacements
+      }));
+    }
     plan.units = draft.units.map(unit => ({...unit, items:unit.items.flatMap(migrateItem)}));
     const courseWide = [
       ['assessment','Assessment','Test'], ['revision','Revision','Consolidation'], ['reserve','Contingency','Teaching']
-    ].filter(([id]) => draft[id] > 0).flatMap(([id, label, type]) => migrateItem({id, label, type, minutes:draft[id]}));
+    ].filter(([id]) => draft[id] > 0 && allocations.has(id))
+      .flatMap(([id, label, type]) => migrateItem({id, label, type, minutes:draft[id], origin:'legacy-generated'}));
     if (courseWide.length) plan.units.push({id:uid(), name:'Course-wide', items:courseWide});
     return plan;
   }
-  const api = {defaults, slots, migrate, activity, dateValid};
+  const api = {defaults, slots, migrate, activity, dateValid, fits, PERIOD_MINUTES};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else scope.PlannerCalendar = api;
 })(globalThis);

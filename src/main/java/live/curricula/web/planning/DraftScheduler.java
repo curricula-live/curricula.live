@@ -8,7 +8,16 @@ import java.util.*;
 public final class DraftScheduler {
     private DraftScheduler() {}
     public record Session(int weekday, int minutes) {}
-    public record Task(String id, int minutes) {}
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public record Task(String id, int minutes, String type, Boolean allowSplit) {
+        public Task(String id, int minutes) { this(id, minutes, null, null); }
+        boolean atomic() {
+            if (Boolean.TRUE.equals(allowSplit)) return false;
+            String activity = type == null ? "" : type.strip().toLowerCase(Locale.ROOT);
+            return Set.of("test", "exam", "assessment", "examination").contains(activity)
+                    || Set.of("test", "exam", "assessment", "examination").contains(id.toLowerCase(Locale.ROOT));
+        }
+    }
     public record Slot(LocalDate date, int minutes) {}
     public record Allocation(String taskId, LocalDate date, int minutes) {}
     public record Request(LocalDate start, LocalDate end, LocalDate exam, List<Session> sessions,
@@ -37,9 +46,11 @@ public final class DraftScheduler {
             if(m>0 && !excluded.contains(d)){remaining.put(d,m);slots.add(new Slot(d,m));}
         }
         var demand=new LinkedHashMap<String,Integer>();
+        var byId=new HashMap<String,Task>();
         for(Task t:r.tasks) {
             if(t==null || t.id==null || t.id.isBlank() || t.id.length()>100 || t.minutes<1 || t.minutes>24000
                     || demand.putIfAbsent(t.id,t.minutes)!=null) throw new IllegalArgumentException("Invalid or duplicate task");
+            byId.put(t.id,t);
         }
         var allocations=new ArrayList<Allocation>();
         var warnings=new ArrayList<String>();
@@ -51,6 +62,10 @@ public final class DraftScheduler {
                 warnings.add("Locked lesson "+a.taskId+" on "+a.date+" exceeds current capacity or task demand.");
                 continue;
             }
+            if (byId.get(a.taskId).atomic() && a.minutes != needed) {
+                warnings.add("Assessment " + a.taskId + " needs a single period of " + needed + " minutes.");
+                continue;
+            }
             remaining.put(a.date,capacity-a.minutes);
             demand.put(a.taskId,needed-a.minutes);
             allocations.add(a);
@@ -60,12 +75,17 @@ public final class DraftScheduler {
             int needed=task.getValue();
             for(var slot:remaining.entrySet()) {
                 if(needed==0) break;
+                if (byId.get(task.getKey()).atomic() && slot.getValue() < needed) continue;
                 int minutes=Math.min(needed,slot.getValue());
                 if(minutes==0) continue;
                 allocations.add(new Allocation(task.getKey(),slot.getKey(),minutes));
                 slot.setValue(slot.getValue()-minutes);needed-=minutes;
             }
-            if(needed>0) unscheduled.add(new Task(task.getKey(),needed));
+            if(needed>0) {
+                Task original=byId.get(task.getKey());
+                unscheduled.add(new Task(task.getKey(),needed,original.type(),original.allowSplit()));
+                if (original.atomic()) warnings.add("Assessment " + original.id() + " needs an uninterrupted " + needed + "-minute period.");
+            }
         }
         allocations.sort(Comparator.comparing(Allocation::date));
         return new Result(slots.stream().mapToInt(Slot::minutes).sum(),

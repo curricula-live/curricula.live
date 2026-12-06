@@ -38,3 +38,14 @@
 #calendar-results > div { display:flex; align-items:center; gap:.5rem; margin:.35rem 0; }
 @media (max-width:620px) { .calendar-week { grid-template-columns:1fr; } }
 .calendar-slots > li { margin:0; }
+@media print {
+  @page { size:A4 landscape; margin:13mm; }
+  body:has(.calendar-planner) { background:#fff; color:#111; display:block; font-size:10pt; min-height:0; }
+  body:has(.calendar-planner) > :not(.calendar-planner), .calendar-planner > :not(#calendar-print) { display:none !important; }
+  .calendar-planner { width:auto; margin:0; }
+  #calendar-print[hidden] { display:block !important; }
+  #calendar-print table { width:100%; border-collapse:collapse; }
+  #calendar-print thead { display:table-header-group; }
+  #calendar-print tr { break-inside:avoid; }
+  #calendar-print th, #calendar-print td { border:1px solid #999; padding:.35rem; text-align:left; vertical-align:top; white-space:pre-line; }
+}

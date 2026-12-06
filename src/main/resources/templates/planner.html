@@ -49,7 +49,7 @@
       <optgroup label="Partial curriculum-aligned coverage"><option value="igcse">Cambridge IGCSE 0478</option><option value="as">Cambridge AS &amp; A Level 9618</option></optgroup>
       <optgroup label="Curated suggestions"><option value="ro">Romanian Informatics</option><option value="intro">Introductory programming</option><option value="math">Mathematics foundations</option><option value="computational-math">Computing + Mathematics</option><option value="data-literacy">Data literacy across subjects</option></optgroup>
     </select></label><button>Add progression</button></form>
-    <div class="calendar-actions"><button type="button" data-export="json">Export draft</button><button type="button" data-export="csv">Export CSV</button><button type="button" data-export="ics">Export calendar</button><button type="button" id="calendar-reset">Start a new plan</button><a th:if="${planningEnabled}" href="/teach" target="_top">Account plans</a></div>
+    <div class="calendar-actions"><button type="button" data-export="print">Print plan</button><button type="button" data-export="json">Export draft</button><button type="button" data-export="csv">Export CSV</button><button type="button" data-export="ics">Export calendar</button><button type="button" id="calendar-reset">Start a new plan</button><a th:if="${planningEnabled}" href="/teach" target="_top">Account plans</a></div>
   </details>
   <details class="calendar-library">
     <summary>Collected concepts <span data-collection-count></span></summary>
@@ -64,6 +64,7 @@
     <div class="calendar-header"><h2 id="calendar-editor-title">Edit lesson</h2><form method="dialog"><button aria-label="Close lesson editor">×</button></form></div>
     <form id="calendar-lesson"></form>
   </dialog>
+  <section id="calendar-print" hidden></section>
 </main>
 <th:block th:unless="${embedded}"><footer th:replace="~{fragments/footer :: siteFooter}"></footer></th:block>
 <script th:if="${embedded}" src="/js/planner-collection.js?v=j006" defer></script>

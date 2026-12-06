@@ -90,7 +90,6 @@ public class PagesController {
         model.addAttribute("conceptsUnavailable", false);
         model.addAttribute("connectionsUnavailable", false);
         model.addAttribute("connectionsInvalid", false);
-        model.addAttribute("archiveAvailable", archive.available());
         model.addAttribute("archiveResults", List.of());
         boolean invalidQuery = query.codePointCount(0, query.length()) > 160;
         model.addAttribute("invalidQuery", invalidQuery);
@@ -100,7 +99,10 @@ public class PagesController {
         if (!category.equals("connections")) {
             try {
                 var result = acrossProducers ? client.searchAcross(query) : client.search(query);
-                if (result != null && result.concepts() != null) model.addAttribute("results", result.concepts());
+                if (result != null && result.concepts() != null) {
+                    model.addAttribute("results", result.concepts());
+                    if (result.concepts().isEmpty()) model.addAttribute("searchSuggestion", result.suggestion());
+                }
             } catch (RestClientException exception) {
                 model.addAttribute("conceptsUnavailable", true);
             }

@@ -17,7 +17,7 @@ args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 concepts = [
     "binary-search", "prime-number", "array-one-dimensional", "matrix", "control-flow-iteration",
-    "control-flow-selection", "stack-data-structure", "opencs-c16028",
+    "control-flow-selection", "sorting-problem", "divisibility",
 ]
 
 with sync_playwright() as playwright:
