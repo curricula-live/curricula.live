@@ -153,6 +153,8 @@ public class PagesController {
         model.addAttribute("definitions", List.of());
         model.addAttribute("structuredSections", List.of());
         model.addAttribute("scientificStatements", List.of());
+        model.addAttribute("scientificLinks", List.of());
+        model.addAttribute("contextLinks", List.of());
         model.addAttribute("otherStatements", List.of());
         model.addAttribute("mappings", List.of());
         model.addAttribute("derivations", List.of());
@@ -176,13 +178,22 @@ public class PagesController {
                 var relationships = slug == null ? client.relationshipsByIri(iri) : client.relationships(slug, "all");
                 var statements = ConceptArticle.statements(concept, "overview".equals(activeView)
                         ? ConceptArticle.overviewRelationships(relationships) : relationships);
-                model.addAttribute("scientificStatements", statements.stream()
-                        .filter(statement -> "scientific".equals(statement.assertion().kind())).toList());
+                var scientific = statements.stream()
+                        .filter(statement -> "scientific".equals(statement.assertion().kind())).toList();
+                model.addAttribute("scientificStatements", scientific);
                 model.addAttribute("mappings", statements.stream()
                         .filter(statement -> "mapping".equals(statement.assertion().kind())).toList());
-                model.addAttribute("otherStatements", statements.stream()
+                var context = statements.stream()
                         .filter(statement -> !"scientific".equals(statement.assertion().kind())
-                                && !"mapping".equals(statement.assertion().kind())).toList());
+                                && !"mapping".equals(statement.assertion().kind())).toList();
+                model.addAttribute("otherStatements", context);
+                if ("overview".equals(activeView)) {
+                    model.addAttribute("scientificLinks", ConceptArticle.linkGroups(scientific, 12));
+                    model.addAttribute("contextLinks", ConceptArticle.linkGroups(context, 8));
+                    model.addAttribute("hasBroaderTopic", context.stream().anyMatch(statement ->
+                            !statement.incoming() && ConceptArticle.BROADER.equals(statement.assertion().predicate())
+                                    && "asserted".equals(statement.assertion().graph())));
+                }
                 model.addAttribute("relationshipsAtLimit", relationships.size() >= 100);
             });
         }

@@ -34,19 +34,44 @@
       <a th:href="${graphUrl}">Explore relationship graph</a>
     </nav>
 
+    <p th:if="${articleSectionUnavailable}" class="article-note" role="status">Some concept information is temporarily unavailable.</p>
+    <div th:replace="~{fragments/scientific-article :: sections}"></div>
+    <th:block th:if="${activeView == 'overview'}">
+      <section th:unless="${scientificLinks.isEmpty()}" id="connections" class="article-section">
+        <h2>Scientific relationships</h2>
+        <dl th:replace="~{fragments/concept-statements :: groups(${scientificLinks})}"></dl>
+      </section>
+      <section th:unless="${contextLinks.isEmpty()}" class="article-section">
+        <h2>Classification and related concepts</h2>
+        <dl th:replace="~{fragments/concept-statements :: groups(${contextLinks})}"></dl>
+      </section>
+      <a th:if="${scientificStatements.size() > 12 or otherStatements.size() > 8 or relationshipsAtLimit}"
+         th:href="${connectionsUrl}">See recorded relationships</a>
+    </th:block>
+    <th:block th:if="${activeView == 'connections'}">
+      <section th:unless="${scientificStatements.isEmpty()}" id="connections" class="article-section section-current">
+        <h2>Scientific relationships</h2>
+        <ol th:replace="~{fragments/concept-statements :: list(${scientificStatements}, 100)}"></ol>
+      </section>
+      <section th:unless="${otherStatements.isEmpty()}" class="article-section">
+        <h2>Classification and related concepts</h2>
+        <ol th:replace="~{fragments/concept-statements :: list(${otherStatements}, 100)}"></ol>
+      </section>
+      <p class="article-note" th:if="${relationshipsAtLimit}">Showing up to 100 relationships. Use the graph to narrow the results.</p>
+    </th:block>
+
     <section th:if="${activeView == 'overview' or activeView == 'connections'}" id="concept-neighborhood"
              class="article-section concept-neighborhood" hidden th:attr="data-iri=${concept.iri}">
       <div class="neighborhood-heading">
         <h2>Concept neighbourhood</h2>
         <a th:href="${graphUrl}">Open full graph →</a>
       </div>
-      <p class="article-note">A local view of recorded connections. Nearby concepts provide context, not new assertions about this concept.</p>
       <div class="neighborhood-frame">
         <div class="neighborhood-canvas" role="group" aria-label="Interactive directed concept neighbourhood">
           <svg aria-hidden="true" focusable="false"></svg>
           <div class="neighborhood-nodes"></div>
         </div>
-        <div class="neighborhood-legend"><span>→ Recorded direction</span><span class="neighborhood-inferred-key">Inferred relationship</span><span class="neighborhood-context-key">Contextual concept</span></div>
+        <div class="neighborhood-legend"><span>→ Asserted relationship</span><span class="neighborhood-inferred-key">Derived relationship</span><span class="neighborhood-context-key">Contextual concept</span></div>
         <div class="neighborhood-inspector" aria-live="polite"></div>
         <div class="neighborhood-controls">
           <button type="button" data-previous hidden>Previous neighbours</button>
@@ -56,23 +81,6 @@
       </div>
       <p class="neighborhood-status article-note" role="status" aria-live="polite"></p>
     </section>
-
-    <p th:if="${articleSectionUnavailable}" class="article-note" role="status">Some concept information is temporarily unavailable.</p>
-    <div th:replace="~{fragments/scientific-article :: sections}"></div>
-    <th:block th:with="limit=${activeView == 'overview' ? 8 : 100}">
-      <section th:unless="${scientificStatements.isEmpty()}" id="connections" class="article-section"
-               th:classappend="${activeView == 'connections'} ? 'section-current'">
-        <h2>Scientific characterisation</h2>
-        <ol th:replace="~{fragments/concept-statements :: list(${scientificStatements}, ${limit})}"></ol>
-      </section>
-      <section th:unless="${otherStatements.isEmpty()}" class="article-section">
-        <h2>Classification and related concepts</h2>
-        <ol th:replace="~{fragments/concept-statements :: list(${otherStatements}, ${limit})}"></ol>
-      </section>
-      <a th:if="${activeView == 'overview' and (scientificStatements.size() > limit or otherStatements.size() > limit)}"
-         th:href="${connectionsUrl}">See recorded relationships</a>
-      <p class="article-note" th:if="${activeView == 'connections' and relationshipsAtLimit}">Showing up to 100 relationships. Use the graph to narrow the results.</p>
-    </th:block>
 
     <section class="article-section" th:unless="${derivations.isEmpty()}">
       <h2>Derived taxonomy</h2>
@@ -106,17 +114,15 @@
          th:attr="hx-get=@{/formal/evidence(concept=${concept.iri})}" hx-target="#formal-knowledge" hx-swap="outerHTML">Inspect formal evidence</a>
     </section>
 
-    <div th:if="${activeView == 'overview' and learningResources != null and learningResources.total > 0}"
-         th:replace="~{fragments/learning-resources :: section}"></div>
-
-    <section th:if="${activeView == 'overview'}" class="article-section" id="related-concepts"
+    <section th:if="${hasBroaderTopic}" class="article-section" id="related-concepts"
         th:attr="data-graph-url=${slug != null ? '/concepts/' + slug + '/graph/data' : '/graph/by-iri/data'},data-iri=${concept.iri}">
       <h2>Explore nearby concepts</h2>
-      <p class="article-note">Concepts sharing a recorded broader topic can offer useful context.</p>
       <button type="button" id="related-load">Find nearby concepts</button>
       <div id="related-results" aria-live="polite"></div>
     </section>
     <div th:replace="~{fragments/education :: education}"></div>
+    <div th:if="${activeView == 'overview' and learningResources != null and learningResources.total > 0}"
+         th:replace="~{fragments/learning-resources :: section}"></div>
 
     <section class="article-section" th:if="${activeView == 'provenance' and !evidence.isEmpty()}">
       <h2>Provenance</h2>

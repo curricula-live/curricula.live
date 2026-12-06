@@ -1,7 +1,9 @@
 package live.curricula.web.catalog;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -26,10 +28,36 @@ public final class ConceptArticle {
             Map.entry(VOCAB + "propertyOf", "is a property of"),
             Map.entry(VOCAB + "subtypeOf", "is a subtype of"));
 
+    private record DirectionLabels(String outgoing, String incoming) {}
+    private static final Map<String, DirectionLabels> LINK_HEADINGS = Map.ofEntries(
+            Map.entry(BROADER, new DirectionLabels("Broader concepts", "Narrower concepts")),
+            Map.entry(SKOS + "narrower", new DirectionLabels("Narrower concepts", "Broader concepts")),
+            Map.entry(SKOS + "related", new DirectionLabels("Related concepts", "Related concepts")),
+            Map.entry(VOCAB + "uses", new DirectionLabels("Uses", "Used by")),
+            Map.entry(VOCAB + "specializes", new DirectionLabels("Specialises", "Specialisations")),
+            Map.entry(VOCAB + "includedIn", new DirectionLabels("Included in", "Includes")),
+            Map.entry(VOCAB + "partOf", new DirectionLabels("Part of", "Parts")),
+            Map.entry(VOCAB + "hasProperty", new DirectionLabels("Properties", "Property of")),
+            Map.entry(VOCAB + "hasConstituentType", new DirectionLabels("Constituent types", "Constituent type of")),
+            Map.entry(VOCAB + "hasInputStructure", new DirectionLabels("Input structures", "Accepts this structure")),
+            Map.entry(VOCAB + "hasOperandType", new DirectionLabels("Operand types", "Operations on this type")),
+            Map.entry(VOCAB + "supportsOperation", new DirectionLabels("Supported operations", "Supported by")),
+            Map.entry(VOCAB + "represents", new DirectionLabels("Represents", "Represented by")),
+            Map.entry(VOCAB + "canTarget", new DirectionLabels("Targets", "Targeted by")),
+            Map.entry(VOCAB + "canDescribe", new DirectionLabels("Can describe", "Described by")),
+            Map.entry(VOCAB + "requiresPremise", new DirectionLabels("Required premises", "Required as a premise by")),
+            Map.entry(VOCAB + "requiresAssumption", new DirectionLabels("Required assumptions", "Assumed by")),
+            Map.entry(VOCAB + "requires", new DirectionLabels("Requirements", "Required by")),
+            Map.entry(VOCAB + "computes", new DirectionLabels("Computes", "Computed by")),
+            Map.entry(VOCAB + "solves", new DirectionLabels("Solves", "Solved by")),
+            Map.entry(VOCAB + "guarantees", new DirectionLabels("Guarantees", "Guaranteed by")));
+
     private ConceptArticle() {}
 
     public record Statement(String subject, String object, String relatedIri, String reading,
                             boolean incoming, Relationship assertion) {}
+    public record Link(String iri, String label, boolean inferred) {}
+    public record LinkGroup(String label, List<Link> links) {}
     public record Derivation(String broader, String label, Statement first, Statement second) {}
 
     public static String label(String iri) {
@@ -39,7 +67,7 @@ public final class ConceptArticle {
     }
 
     public static String reading(String predicate) {
-        return READINGS.getOrDefault(predicate, label(predicate).toLowerCase(java.util.Locale.ROOT));
+        return READINGS.getOrDefault(predicate, label(predicate).toLowerCase(Locale.ROOT));
     }
 
     public static List<Statement> statements(ConceptSummary concept, List<Relationship> edges) {
@@ -53,6 +81,23 @@ public final class ConceptArticle {
                     return new Statement(outgoing ? concept.label() : name, outgoing ? name : concept.label(),
                             adjacent, reading(edge.predicate()), !outgoing, edge);
                 }).toList();
+    }
+
+    public static List<LinkGroup> linkGroups(List<Statement> statements, int limit) {
+        var groups = new LinkedHashMap<String, Map<String, Link>>();
+        statements.stream().sorted(Comparator.comparing((Statement row) -> !"asserted".equals(row.assertion().graph()))
+                .thenComparing(row -> !LINK_HEADINGS.containsKey(row.assertion().predicate())))
+                .limit(limit).forEach(row -> {
+                    var headings = LINK_HEADINGS.get(row.assertion().predicate());
+                    String heading = headings == null
+                            ? (row.incoming() ? "Incoming · " : "") + row.reading()
+                            : row.incoming() ? headings.incoming() : headings.outgoing();
+                    var links = groups.computeIfAbsent(heading, key -> new LinkedHashMap<>());
+                    links.putIfAbsent(row.relatedIri(), new Link(row.relatedIri(),
+                            row.incoming() ? row.subject() : row.object(), "inferred".equals(row.assertion().graph())));
+                });
+        return groups.entrySet().stream().map(group ->
+                new LinkGroup(group.getKey(), List.copyOf(group.getValue().values()))).toList();
     }
 
     /** The connections view retains both directions and their named graphs. */

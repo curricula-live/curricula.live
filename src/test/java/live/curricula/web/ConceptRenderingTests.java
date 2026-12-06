@@ -75,7 +75,7 @@ class ConceptRenderingTests {
         assertEquals(200,page.statusCode());
         assertTrue(page.body().contains("Example practice"));
         assertTrue(page.body().contains("https://www.pbinfo.ro/probleme/1"));
-        assertTrue(page.body().contains("Scientific characterisation"));
+        assertTrue(page.body().contains("Scientific relationships"));
         when(api.learningResources(DPLL,"","",0)).thenReturn(
                 new live.curricula.web.catalog.LearningResources.Page(List.of(item),0,6,1,false,true));
         assertFalse(request("/concepts/dpll-algorithm").body().contains("Example practice"));
@@ -117,8 +117,8 @@ class ConceptRenderingTests {
         assertTrue(response.body().contains("DPLL algorithm"));
         assertTrue(response.body().contains("Unit propagation"));
         assertTrue(response.body().contains("Boolean satisfiability"));
-        assertTrue(response.body().contains("Scientific characterisation"));
-        assertTrue(response.body().contains(">uses<"));
+        assertTrue(response.body().contains("Scientific relationships"));
+        assertTrue(response.body().contains(">Uses<"));
         assertFalse(response.body().contains(USES));
         assertFalse(response.body().contains("test-witness"));
         assertEquals(1, response.body().split("<header\\b", -1).length - 1);

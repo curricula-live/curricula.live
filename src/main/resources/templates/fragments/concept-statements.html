@@ -19,3 +19,19 @@
     <small th:text="|${#strings.capitalize(statement.assertion.kind)} · ${#strings.capitalize(statement.assertion.graph)}|"></small>
   </li>
 </ol>
+
+<dl xmlns:th="http://www.thymeleaf.org" th:fragment="groups(groups)" class="article-links">
+  <div th:each="group : ${groups}">
+    <dt th:text="${group.label}"></dt>
+    <dd>
+      <ul>
+        <li th:each="link : ${group.links}">
+          <a th:if="${#strings.contains(link.iri, '/concept/')}" th:href="@{/concepts/by-iri(iri=${link.iri})}"
+             th:text="${link.label}"></a>
+          <span th:unless="${#strings.contains(link.iri, '/concept/')}" th:text="${link.label}"></span>
+          <small th:if="${link.inferred}">Derived</small>
+        </li>
+      </ul>
+    </dd>
+  </div>
+</dl>

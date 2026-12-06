@@ -42,7 +42,7 @@
     const top=element("div",null,"neighborhood-selection");
     top.append(element("strong",label(selected)));
     const discoveryLayer=view.nodes.find(n=>n.iri===selected)?.layer;
-    if(discoveryLayer>1)top.append(element("span","Context · discovery layer "+discoveryLayer,"neighborhood-context"));
+    if(discoveryLayer>1)top.append(element("span","Contextual concept","neighborhood-context"));
     if(selected!==root){
       const link=element("a","Open concept →");link.href=M.conceptUrl(selected);top.append(link);
     } else top.append(element("span","Current article","neighborhood-context"));
@@ -55,7 +55,7 @@
       const pred=element("span",(e.subject===selected ? "→" : "←")+" "+relationLabel(e),"neighborhood-predicate");
       pred.title=e.predicate;
       const link=element("a",label(other));link.href=M.conceptUrl(other);
-      const layer=element("span",e.graph==="inferred"?"Inferred":e.graph==="asserted"?"Asserted":e.graph,"neighborhood-layer");
+      const layer=element("span",e.graph==="inferred"?"Derived":e.graph==="asserted"?"Asserted":e.graph,"neighborhood-layer");
       li.append(pred,link,layer);
       if(e.records.length>1){
         const details=element("details",null,"neighborhood-records");
