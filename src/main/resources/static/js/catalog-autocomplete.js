@@ -35,7 +35,7 @@
       },240);
     });
     input.addEventListener('keydown',e=>{
-      if(e.key==='Escape'){if(active>=0)input.value=typed;request?.abort();clearTimeout(timer);close();return;}
+      if(e.key==='Escape'&&!list.hidden){e.preventDefault();if(active>=0)input.value=typed;request?.abort();clearTimeout(timer);close();return;}
       if(list.hidden)return;
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();select(active<0?(e.key==='ArrowDown'?0:links().length-1):active+(e.key==='ArrowDown'?1:-1),true);}
       if(e.key==='Enter'&&active>=0){e.preventDefault();location.assign(links()[active].href);}
