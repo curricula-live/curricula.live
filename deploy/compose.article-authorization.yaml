@@ -1,0 +1,13 @@
+# Apply after compose.persisted.yaml; never enable with proposal/fixture files.
+services:
+  api:
+    environment:
+      CURRICULA_ARTICLE_AUTHORIZATION_FILE: /approved/article-authorization.json
+      CURRICULA_ARTICLE_AUTHORIZATION_SHA256: "${ARTICLE_AUTHORIZATION_SHA256:?Pin owner-authorized bytes}"
+    volumes:
+      - type: bind
+        source: "${ARTICLE_AUTHORIZATION_HOST_FILE:?Provide the owner-authorized file}"
+        target: /approved/article-authorization.json
+        read_only: true
+        bind:
+          create_host_path: false

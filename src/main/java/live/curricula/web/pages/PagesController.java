@@ -152,6 +152,8 @@ public class PagesController {
         model.addAttribute("activeView", activeView);
         model.addAttribute("definitions", List.of());
         model.addAttribute("structuredSections", List.of());
+        model.addAttribute("articleCrossReferences", List.of());
+        model.addAttribute("recommendedLearningContext", List.of());
         model.addAttribute("scientificStatements", List.of());
         model.addAttribute("scientificLinks", List.of());
         model.addAttribute("contextLinks", List.of());
@@ -166,6 +168,12 @@ public class PagesController {
                 model.addAttribute("definitions", documentation.definitions());
                 model.addAttribute("aliases", documentation.aliases());
                 model.addAttribute("subjects", documentation.subjects());
+                if ("overview".equals(activeView) && iri.equals(documentation.iri())) {
+                    model.addAttribute("articleCrossReferences", documentation.contextualReferences().stream()
+                            .filter(reference -> "scientific-cross-reference".equals(reference.kind())).toList());
+                    model.addAttribute("recommendedLearningContext", documentation.contextualReferences().stream()
+                            .filter(reference -> "recommended-learning-context".equals(reference.kind())).toList());
+                }
                 if ("overview".equals(activeView) && iri.equals(documentation.iri())
                         && documentation.scientificArticle() != null) {
                     model.addAttribute("structuredSections",

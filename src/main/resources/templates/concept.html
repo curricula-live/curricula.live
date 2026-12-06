@@ -38,6 +38,29 @@
     <p th:if="${articleSectionUnavailable}" class="article-note" role="status">Some concept information is temporarily unavailable.</p>
     <div th:replace="~{fragments/scientific-article :: sections}"></div>
     <th:block th:if="${activeView == 'overview'}">
+      <section th:unless="${articleCrossReferences.isEmpty()}" class="article-section" id="article-cross-references">
+        <h2>Scientific cross-references</h2>
+        <p class="article-note">Sourced contextual connections, not logical implications or formal prerequisites.</p>
+        <ul class="curriculum-placements">
+          <li th:each="reference : ${articleCrossReferences}">
+            <a th:href="@{/concepts/by-iri(iri=${reference.conceptIri})}" th:text="${reference.label}"></a>
+            <small th:if="${reference.direction == 'incoming'}">Incoming cross-reference</small>
+            <span th:text="${reference.scopeNote}" data-math></span>
+            <small><a th:href="${reference.sourceIri}">Recorded source</a></small>
+          </li>
+        </ul>
+      </section>
+      <section th:unless="${recommendedLearningContext.isEmpty()}" class="article-section" id="recommended-learning-context">
+        <h2>Recommended learning context</h2>
+        <p class="article-note">Teaching progression suggestions, not formal prerequisites.</p>
+        <ul class="curriculum-placements">
+          <li th:each="reference : ${recommendedLearningContext}">
+            <a th:href="@{/concepts/by-iri(iri=${reference.conceptIri})}" th:text="${reference.label}"></a>
+            <span th:text="${reference.scopeNote}" data-math></span>
+            <small><a th:href="${reference.sourceIri}">Recorded source</a></small>
+          </li>
+        </ul>
+      </section>
       <section th:unless="${scientificLinks.isEmpty()}" id="connections" class="article-section">
         <h2>Scientific relationships</h2>
         <dl th:replace="~{fragments/concept-statements :: groups(${scientificLinks})}"></dl>
