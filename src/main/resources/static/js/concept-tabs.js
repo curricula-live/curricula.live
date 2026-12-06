@@ -1,10 +1,11 @@
 (() => {
   const article=document.querySelector('.article-container article');
   const nav=article?.querySelector('.article-nav'); if(!nav)return;
-  const sections=[...article.children].filter(e=>e.matches('section.article-section'));
+  const compact=article.querySelector('#concept-neighborhood');
+  const sections=[...article.children].filter(e=>e.matches('section.article-section')&&e!==compact);
   const legacyView=new URLSearchParams(location.search).get('view');
   const groups=new Map();
-  const names=new Map([['learning-resources','Exercises'],['connections','Connections'],['concept-neighborhood','Graph'],['formal-knowledge','Formal evidence'],['educational-perspectives','Education'],['article-cross-references','Cross-references'],['recommended-learning-context','Learning context'],['related-concepts','Nearby concepts']]);
+  const names=new Map([['learning-resources','Exercises'],['connections','Connections'],['concept-full-graph','Graph'],['formal-knowledge','Formal evidence'],['educational-perspectives','Education'],['article-cross-references','Cross-references'],['recommended-learning-context','Learning context'],['related-concepts','Nearby concepts']]);
   const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   for(const section of sections){
     const title=section.querySelector('h2')?.textContent.trim();
@@ -16,8 +17,7 @@
   }
   if(!groups.size)return;
   const overview=document.createElement('section');overview.className='concept-tab-panel';overview.id='overview';
-  const heading=document.createElement('h2');heading.textContent='Explore this concept';overview.append(heading);
-  const links=document.createElement('div');links.className='concept-section-index';overview.append(links);
+  if(compact)overview.append(compact);
   const panels=new Map([['overview',overview]]);
   const navlinks=new Map();
   nav.replaceChildren();
@@ -25,21 +25,14 @@
     const a=document.createElement('a');a.href='#'+key;a.textContent=label;nav.append(a);navlinks.set(key,a);
   }
   makeLink('overview','Overview');
-  const explanations={'exercises':'Practice and learning resources','graph':'Explore the directed relationships interactively','connections':'Foundations, applications and classification','education':'Recorded curriculum and teaching context','formal-evidence':'Reviewed links to formal declarations','nearby-concepts':'Discover related scientific concepts','cross-references':'Sourced contextual connections','learning-context':'Recommended teaching progression'};
-  for(const [key,group] of groups){
+  const ordered=[...groups].sort(([a],[b])=>{const rank=k=>k==='graph'?1:k==='connections'?2:k==='exercises'?3:4;return rank(a)-rank(b);});
+  for(const [key,group] of ordered){
     const panel=document.createElement('section');panel.className='concept-tab-panel';panel.id=key;panel.hidden=true;
     // Keep fragment targets stable for the resource and formal HTMX routes.
     if(group.sections.some(s=>s.id===key))panel.id='view-'+key;
     for(const s of group.sections)panel.append(s);
     panels.set(key,panel);makeLink(key,group.label);
-    const a=document.createElement('a');a.href='#'+key;
-    const title=document.createElement('strong');title.textContent=group.label;
-    const desc=document.createElement('small');
-    const first=group.sections[0];
-    const count=first.querySelectorAll('.scientific-entries > li').length;
-    const preview=first.querySelector('.scientific-prose')?.textContent.trim();
-    desc.textContent=explanations[key]||(count?count+' reviewed '+(count===1?'entry':'entries')+(preview?' · '+preview.slice(0,100)+(preview.length>100?'…':''):''):'Read the available scientific content');
-    a.append(title,desc);links.append(a);
+
   }
   nav.after(overview,...[...panels.values()].slice(1));
   function activate(key){

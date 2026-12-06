@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Scholarly evidence — curricula.live</title><link rel="stylesheet" href="/css/site.css?v=j008"><script defer src="/js/evidence-filter.js?v=j008"></script></head>
+<title>Scholarly evidence — curricula.live</title><link rel="stylesheet" href="/css/site.css?v=j009"><script defer src="/js/evidence-filter.js?v=j009"></script></head>
 <body>
 <div th:replace="~{fragments/header :: siteHeader}"></div>
 <main id="content" tabindex="-1" class="container evidence-page">
@@ -25,14 +25,21 @@
     <p th:text="|${producer == null ? 'Formal Sciences' : producer} v${page.version}|">Publication</p>
     <p th:if="${page.results.isEmpty()}" role="status">No recorded citations on this page.</p>
     <div class="evidence-list-heading" th:if="${listing && !page.results.isEmpty()}"><h2>Publication sources</h2>
-      <label>Filter sources on this page <input id="evidence-filter" type="search" placeholder="Find a source…"></label><p id="evidence-filter-status" role="status"></p></div>
-    <ul class="evidence-records evidence-source-list" th:if="${listing && !page.results.isEmpty()}">
-      <li th:each="item : ${page.results}">
-        <a th:href="${producer == null} ? @{/evidence(source=${item.iri},publication=${page.manifestSha256})} : @{/evidence(source=${item.iri},publication=${page.manifestSha256},producer=${producer})}" th:text="${item.displayName()}">Source</a>
-        <details><summary>Source identifier</summary><p class="iri" th:text="${item.iri}"></p></details>
-        <span th:text="|${item.assertions} recorded assertions|">Assertion count</span>
-      </li>
-    </ul>
+      <label>Find a website or source <input id="evidence-filter" type="search" placeholder="Find a source…"></label><p id="evidence-filter-status" role="status"></p></div>
+    <div class="evidence-groups" th:if="${listing && !page.results.isEmpty()}">
+      <p class="article-note" th:text="|${page.results.size()} recorded source identifiers in ${sourceGroups.size()} website groups|"></p>
+      <p class="article-note" th:if="${page.nextOffset != null or offset > 0}">Showing a bounded portion of the publication. More sources may be available on other pages.</p>
+      <details class="evidence-domain" th:each="group : ${sourceGroups}" th:attr="data-domain=${group.domain}">
+        <summary><strong th:text="${group.domain}">Website</strong><span th:text="|${group.sources.size()} sources|">Sources</span></summary>
+        <ul class="evidence-records evidence-source-list">
+          <li th:each="item : ${group.sources}">
+            <a th:href="${producer == null} ? @{/evidence(source=${item.iri},publication=${page.manifestSha256})} : @{/evidence(source=${item.iri},publication=${page.manifestSha256},producer=${producer})}" th:text="${item.displayName()}">Source</a>
+            <details><summary>Source identifier</summary><p class="iri" th:text="${item.iri}"></p></details>
+            <span th:text="|${item.assertions} recorded assertions|">Assertion count</span>
+          </li>
+        </ul>
+      </details>
+    </div>
     <ol class="evidence-records" th:if="${!listing && !page.results.isEmpty()}">
       <li th:each="item : ${page.results}">
         <span><a th:if="${item.subjectSlug != null}"

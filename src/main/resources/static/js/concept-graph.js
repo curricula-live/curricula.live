@@ -25,6 +25,10 @@
   let evidenceRequest;
   let drag;
   let camera = { x: 0, y: 0, scale: 1 };
+  let spatial = new URLSearchParams(location.search).get("layout") !== "2d";
+  let orbit = { yaw: .35, pitch: -.2 };
+  let projectionFrame = 0;
+  const spatialButton = document.querySelector("#graph-spatial");
 
   function svgElement(tag, attributes = {}) {
     const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -184,6 +188,23 @@
   function positions() {
     const result = new Map([[graph.root, { x: width / 2, y: height / 2, radius: 15 }]]);
     const otherNodes = [...graph.nodes].filter(iri => iri !== graph.root);
+    if (spatial) {
+      // A stable spherical distribution, with depth and perspective. This is a
+      // navigable geometric layout, not a claim about scientific distance.
+      const n = otherNodes.length;
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      const cy=Math.cos(orbit.yaw),sy=Math.sin(orbit.yaw),cp=Math.cos(orbit.pitch),sp=Math.sin(orbit.pitch);
+      for (let i=0;i<n;i++) {
+        const v=1-2*(i+.5)/n, radial=Math.sqrt(Math.max(0,1-v*v));
+        const radius=n>16 && i%4===0 ? 185 : 255;
+        const x=radius*radial*Math.cos(i*golden), y=radius*v, z=radius*radial*Math.sin(i*golden);
+        const xx=x*cy-z*sy, zz=x*sy+z*cy;
+        const yy=y*cp-zz*sp, depth=y*sp+zz*cp;
+        const factor=850/(850-depth);
+        result.set(otherNodes[i],{x:width/2+xx*factor,y:height/2+yy*factor,radius:8*factor,z:depth});
+      }
+      return result;
+    }
     const ringCount = Math.min(6, Math.max(1, Math.ceil(Math.sqrt(otherNodes.length / 6))));
     let offset = 0;
     for (let ring = 1; ring <= ringCount && offset < otherNodes.length; ring++) {
@@ -240,7 +261,7 @@
       parallel.forEach(([key, edge], index) => {
         const lane = (index - (parallel.length - 1) / 2) * 16 * (edge.subject <= edge.object ? 1 : -1);
         const path = edgePath(edge, points, lane);
-        const group = svgElement("g", { class: "graph-statement", "data-edge": key });
+        const group = svgElement("g", { class: "graph-statement", "data-edge": key, "data-lane": lane });
         const title = svgElement("title");
         title.textContent = nodeLabel(edge.subject) + " " + iriLabel(edge.predicate) + " " + nodeLabel(edge.object);
         group.append(title, svgElement("path", { d: path.path, class: "graph-edge-hit" }),
@@ -307,6 +328,34 @@
     select(selection);
   }
 
+  function updateProjection() {
+    if(!canvas||!graph)return;
+    const points=positions();
+    for(const group of canvas.querySelectorAll("[data-edge]")){
+      const edge=graph.edges.get(group.dataset.edge);
+      if(!edge)continue;
+      const p=edgePath(edge,points,Number(group.dataset.lane)||0);
+      for(const path of group.querySelectorAll("path"))path.setAttribute("d",p.path);
+      const label=group.querySelector("text");label.setAttribute("x",p.labelX);label.setAttribute("y",p.labelY);
+    }
+    for(const group of canvas.querySelectorAll("[data-node]")){
+      const p=points.get(group.dataset.node);if(!p)continue;
+      const c=group.querySelector("circle");c.setAttribute("cx",p.x);c.setAttribute("cy",p.y);c.setAttribute("r",p.radius);
+      const label=group.querySelector("text");label.setAttribute("x",p.x+p.radius+4);label.setAttribute("y",p.y-9);
+    }
+  }
+  function queueProjection(){
+    if(!projectionFrame)projectionFrame=requestAnimationFrame(()=>{projectionFrame=0;updateProjection();});
+  }
+  function updateSpatialButton(){
+    spatialButton.textContent=spatial?"3D":"2D";
+    spatialButton.setAttribute("aria-pressed",String(spatial));
+    document.querySelector("#graph-help").textContent=spatial
+      ?"Drag to orbit · Shift + drag to pan · Ctrl + scroll to zoom. Select a node or arrow to inspect it. Arrow keys rotate the focused graph."
+      :"Drag to pan · Ctrl + scroll to zoom. Select a node or arrow to inspect it. Arrow keys pan the focused graph.";
+  }
+  spatialButton.addEventListener("click",()=>{spatial=!spatial;updateSpatialButton();queueProjection();});
+  updateSpatialButton();
   function metadata(list, label, value) {
     if (value) list.append(html("dt", label), html("dd", value));
   }
@@ -478,6 +527,7 @@
   });
   document.querySelector("#graph-reset").addEventListener("click", () => {
     camera = { x: 0, y: 0, scale: 1 };
+    orbit={yaw:.35,pitch:-.2};queueProjection();
     updateCamera();
   });
   svg.addEventListener("wheel", event => {
@@ -488,12 +538,17 @@
   svg.addEventListener("pointerdown", event => {
     if (!canvas || event.button !== 0 || event.target.closest("[data-node], [data-edge]")) return;
     const point = pointFromEvent(event);
-    drag = { id: event.pointerId, x: point.x - camera.x, y: point.y - camera.y };
+    drag = { id: event.pointerId, x: point.x - camera.x, y: point.y - camera.y, rotate:spatial&&!event.shiftKey, px:event.clientX,py:event.clientY };
     svg.setPointerCapture(event.pointerId);
     svg.classList.add("graph-dragging");
   });
   svg.addEventListener("pointermove", event => {
     if (drag?.id !== event.pointerId) return;
+    if(drag.rotate){
+      orbit.yaw+=(event.clientX-drag.px)*.008;
+      orbit.pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,orbit.pitch+(event.clientY-drag.py)*.008));
+      drag.px=event.clientX;drag.py=event.clientY;queueProjection();return;
+    }
     const point = pointFromEvent(event);
     camera.x = point.x - drag.x;
     camera.y = point.y - drag.y;
@@ -509,6 +564,7 @@
     if (!Object.hasOwn(pan, event.key)) return;
     event.preventDefault();
     const [x, y] = pan[event.key];
+    if(spatial&&!event.shiftKey){orbit.yaw+=x*.006;orbit.pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,orbit.pitch+y*.006));queueProjection();return;}
     camera.x += x;
     camera.y += y;
     updateCamera();

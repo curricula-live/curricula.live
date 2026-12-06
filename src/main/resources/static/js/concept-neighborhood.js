@@ -273,7 +273,7 @@
         view=await model.select({budget,offset,expanded,mode:perspective,deadline});
       } while (perspective !== mode.value);
       if(!view.nodes.some(n=>n.iri===selected))selected=root;
-      if(view.nodes.length<2 && mode.value==="all"){section.hidden=true;return;}
+      if(view.nodes.length<2 && mode.value==="all"){canvas.hidden=true;inspector.hidden=true;status.textContent="No recorded local relationships.";return;}
       renderLayout();renderInspector();
     }finally{
       pending=false;canvas.removeAttribute("aria-busy");
@@ -289,9 +289,10 @@
     try{
       const deadline=Date.now()+M.MAX_RUN_MS;
       const rootResult=await model.prepare(deadline);
-      if(!rootResult){status.textContent="Relationships are temporarily unavailable.";return;}
+      if(!rootResult){section.hidden=false;canvas.hidden=true;inspector.hidden=true;status.textContent="Relationships are temporarily unavailable.";return;}
       const direct=model.direct(root);
       if(!direct.size){
+        section.hidden=false;canvas.hidden=true;inspector.hidden=true;
         status.textContent = "No recorded relationships are available in this graph.";
         if(model.rootTruncated){
           section.hidden=false;canvas.hidden=true;inspector.hidden=true;
@@ -314,12 +315,12 @@
           budget=adjusted;refresh();
         }else renderLayout();
       }).observe(canvas);
-    }catch{section.hidden=true;}
+    }catch{section.hidden=false;canvas.hidden=true;inspector.hidden=true;status.textContent="Relationships are temporarily unavailable.";}
   }
   if("IntersectionObserver" in window){
     const observer=new IntersectionObserver(entries=>{
       if(entries.some(e=>e.isIntersecting)){observer.disconnect();init();}
     },{rootMargin:"500px"});
-    observer.observe(section.closest("article"));
+    observer.observe(section.closest("#overview") || section.closest("article"));
   }else init();
 })();

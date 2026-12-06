@@ -8,6 +8,19 @@ public final class Scholarly {
     public record Source(String iri, long assertions) {
         public String displayName() { return sourceLabel(iri); }
     }
+    public record SourceGroup(String domain, List<Source> sources) {}
+    public static List<SourceGroup> groupSources(List<Source> sources) {
+        var groups = new java.util.TreeMap<String, List<Source>>(String.CASE_INSENSITIVE_ORDER);
+        for (var source : sources) {
+            String domain = "Other recorded identifiers";
+            try {
+                String host = source.iri() == null ? null : java.net.URI.create(source.iri()).getHost();
+                if (host != null) domain = host.toLowerCase(java.util.Locale.ROOT).replaceFirst("^www[.]", "");
+            } catch (IllegalArgumentException ignored) {}
+            groups.computeIfAbsent(domain, key -> new java.util.ArrayList<>()).add(source);
+        }
+        return groups.entrySet().stream().map(entry -> new SourceGroup(entry.getKey(), List.copyOf(entry.getValue()))).toList();
+    }
     public record Term(String value, String type, String datatype, String language) { }
     public record Citation(String assertionIri, String subjectIri, String subjectSlug, String predicateIri,
                            Term object, String objectSlug, String sourceIri, String graphIri) {

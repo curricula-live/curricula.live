@@ -1,6 +1,7 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org"><body>
 <footer th:fragment="siteFooter" class="site-footer">
+  <a class="source-footer-link" href="/evidence" th:attr="aria-current=${navSection == 'evidence' ? 'page' : null}">Knowledge sources</a>
   <nav aria-label="Site information">
     <a href="/about" th:attr="data-dialog=${navSection != 'about' ? 'about-dialog' : null},aria-current=${navSection == 'about' ? 'page' : null}">About</a>
     <a href="/privacy" th:attr="data-dialog=${navSection != 'privacy' ? 'privacy-dialog' : null},aria-current=${navSection == 'privacy' ? 'page' : null}">Privacy</a>

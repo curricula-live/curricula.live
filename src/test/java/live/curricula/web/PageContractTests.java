@@ -40,7 +40,8 @@ class PageContractTests {
      }
      assertFalse(html.contains("/oauth2/authorization/"), path);
    }
-   assertTrue(get("/search").body().contains("href=\"/search\" aria-current=\"true\""));
-   assertTrue(get("/graph").body().contains("href=\"/graph\" aria-current=\"true\""));
+   assertTrue(get("/search").body().contains("id=\"navbar-query\""));
+   assertFalse(get("/").body().contains("id=\"navbar-query\""));
+   assertTrue(get("/graph").body().contains("Knowledge sources"));
  }
 }

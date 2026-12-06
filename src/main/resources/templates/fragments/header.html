@@ -3,10 +3,13 @@
 <header th:fragment="siteHeader" class="site-header">
   <a class="skip-link" href="#content">Skip to content</a>
   <a class="site-brand" href="/" aria-label="curricula.live home" th:attr="aria-current=${navSection == 'home' ? 'page' : null}"><img src="/brand-mark.svg" width="32" height="40" alt=""><span>curricula.live</span></a>
+  <form th:unless="${navSection == 'home'}" class="navbar-search" action="/search" method="get" role="search" aria-label="Search concepts">
+    <label class="legacy-sr-only" for="navbar-query">Search concepts</label>
+    <input id="navbar-query" name="q" type="search" placeholder="Search concepts…" autocomplete="off" maxlength="160" required>
+    <input type="hidden" name="category" value="concepts">
+    <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg></button>
+  </form>
   <nav class="site-navigation" aria-label="Primary navigation">
-    <a href="/search" th:attr="aria-current=${navSection == 'concepts' ? 'true' : null}">Concepts</a>
-    <a href="/graph" th:attr="aria-current=${navSection == 'atlas' ? 'true' : null}">Atlas</a>
-    <a href="/evidence" th:attr="aria-current=${navSection == 'evidence' ? 'true' : null}">Evidence</a>
     <a href="/planner" data-planner-toggle th:attr="aria-current=${navSection == 'planning' ? 'true' : null}">Teacher Planning <span data-collection-count aria-label="Collected concepts"></span></a>
     <span class="site-nav-divider" aria-hidden="true"></span>
     <a th:if="${planningEnabled}" href="/teach" data-dialog="account-dialog" class="site-avatar" aria-label="Account" title="Account">
@@ -29,6 +32,7 @@
     </div>
   </dialog>
   <script src="/js/site-dialogs.js" defer></script>
+  <script src="/js/catalog-autocomplete.js?v=j009" defer></script>
   <script src="/js/planner-collection.js?v=j006" defer></script>
   <script src="/js/planner-drawer.js" defer></script>
 </header>

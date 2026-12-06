@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Concept graph — curricula.live</title>
-<link rel="stylesheet" href="/css/site.css?v=j008"><script src="/js/neighborhood-model.js" defer></script><script src="/js/concept-graph.js?v=j008" defer></script></head>
+<link rel="stylesheet" href="/css/site.css?v=j009"><script src="/js/neighborhood-model.js" defer></script><script src="/js/concept-graph.js?v=j009" defer></script></head>
 <body th:classappend="${graphEmbedded} ? 'graph-embedded'"><th:block th:unless="${graphEmbedded}"><div th:replace="~{fragments/header :: siteHeader}"></div></th:block>
 <main id="content" tabindex="-1" class="container graph-page">
 <a th:if="${slug != null and !graphEmbedded}" th:href="@{/concepts/{slug}(slug=${slug})}">Back to concept</a>
@@ -36,6 +36,7 @@
   <div class="graph-workspace">
     <div class="graph-view">
       <div class="graph-camera" role="group" aria-label="Graph view controls">
+        <button type="button" id="graph-spatial" aria-pressed="true" title="Switch between spatial and planar layout">3D</button>
         <button type="button" id="graph-zoom-in" aria-label="Zoom in">+</button>
         <button type="button" id="graph-zoom-out" aria-label="Zoom out">−</button>
         <button type="button" id="graph-fit">Fit to view</button>
@@ -43,7 +44,7 @@
       </div>
       <svg id="concept-graph" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 650"
            role="group" tabindex="0" aria-label="Directed concept graph" aria-describedby="graph-help"></svg>
-      <p id="graph-help">Drag the background to pan, or focus the diagram and use the arrow keys. Select a node or statement to inspect it.</p>
+      <p id="graph-help">Drag to orbit · Shift + drag to pan · Ctrl + scroll to zoom. Select a node or arrow to inspect it. Use the arrow keys when the graph is focused.</p>
       <noscript><p>JavaScript is required to explore the diagram. The concept page lists recorded relationships and evidence.</p></noscript>
     </div>
     <div>

@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title th:text="${concept == null ? 'Concept — curricula.live' : concept.label + ' — curricula.live'}">Concept — curricula.live</title>
-  <link rel="stylesheet" href="/css/site.css?v=j008">
+  <link rel="stylesheet" href="/css/site.css?v=j009">
   <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
   <script defer src="/js/concept-math.js"></script>
   <script defer src="/js/concept-related.js"></script>
   <script defer src="/js/neighborhood-model.js"></script>
-  <script defer src="/js/concept-tabs.js?v=j008"></script>
+  <script defer src="/js/concept-tabs.js?v=j009"></script>
+  <script defer src="/js/concept-neighborhood.js?v=j009"></script>
 </head>
 <body class="concept-page">
 <header th:replace="~{fragments/header :: siteHeader}"></header>
@@ -94,7 +95,30 @@
       <p class="article-note" th:if="${relationshipsAtLimit}">Showing up to 100 relationships. Use the graph to narrow the results.</p>
     </th:block>
 
-    <section id="concept-neighborhood" class="article-section" data-tab-label="Graph" th:attr="data-iri=${concept.iri},data-graph-src=${graphUrl}">
+    <section id="concept-neighborhood"
+             class="article-section concept-neighborhood" hidden th:attr="data-iri=${concept.iri}">
+      <div class="neighborhood-heading">
+        <h2>Concept neighbourhood</h2>
+      </div>
+      <div class="neighborhood-frame">
+        <label class="neighborhood-perspective">Perspective
+          <select data-perspective><option value="all">All relationships</option><option value="foundations">Foundations and structure</option><option value="applications">Applications and dependents</option></select>
+        </label>
+        <div class="neighborhood-canvas" role="group" aria-label="Interactive directed concept neighbourhood">
+          <svg aria-hidden="true" focusable="false"></svg>
+          <div class="neighborhood-nodes"></div>
+        </div>
+        <div class="neighborhood-legend"><span>→ Asserted relationship</span><span class="neighborhood-inferred-key">Derived relationship</span><span class="neighborhood-context-key">Contextual concept</span></div>
+        <div class="neighborhood-inspector" aria-live="polite"></div>
+        <div class="neighborhood-controls">
+          <button type="button" data-previous hidden>Previous neighbours</button>
+          <button type="button" data-more hidden>Show more</button>
+          <button type="button" data-next hidden>More direct neighbours →</button>
+        </div>
+        <p class="neighborhood-status article-note" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <section id="concept-full-graph" class="article-section" data-tab-label="Graph" th:attr="data-iri=${concept.iri},data-graph-src=${graphUrl}">
       <h2>Relationship graph</h2>
       <a th:href="${graphUrl}">Open standalone graph</a>
     </section>

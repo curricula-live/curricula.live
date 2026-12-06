@@ -55,10 +55,33 @@ public final class ScholarlyPagesController {
             }
         }
         try {
-            var page = listing
-                    ? (formal ? client.sources(offset, pin) : client.sources(producer, offset, pin))
-                    : (formal ? client.citations(source, slug, offset, pin)
-                              : client.citationsByProducer(producer, source, offset, pin));
+            if (listing) {
+                var page = formal ? client.sources(offset, pin) : client.sources(producer, offset, pin);
+                if (page != null) {
+                    var all = new java.util.LinkedHashMap<String, live.curricula.web.catalog.Scholarly.Source>();
+                    page.results().forEach(item -> all.putIfAbsent(item.iri(), item));
+                    Integer next = page.nextOffset();
+                    long deadline = System.nanoTime() + java.time.Duration.ofSeconds(3).toNanos();
+                    // Group a bounded set of pinned pages; never mix publications.
+                    for (int i = 1; i < 12 && next != null && System.nanoTime() < deadline; i++) {
+                        try {
+                            var more = formal ? client.sources(next, page.manifestSha256())
+                                    : client.sources(producer, next, page.manifestSha256());
+                            if (more == null || !java.util.Objects.equals(page.manifestSha256(), more.manifestSha256())
+                                    || more.offset() != next || (more.nextOffset() != null && more.nextOffset() <= next)) break;
+                            more.results().forEach(item -> all.putIfAbsent(item.iri(), item));
+                            next = more.nextOffset();
+                        } catch (RestClientException unavailable) { break; }
+                    }
+                    var sources = java.util.List.copyOf(all.values());
+                    model.addAttribute("sourceGroups", live.curricula.web.catalog.Scholarly.groupSources(sources));
+                    model.addAttribute("page", new live.curricula.web.catalog.Scholarly.Page<>(
+                            page.version(), page.manifestSha256(), offset, next, sources));
+                }
+                return "evidence";
+            }
+            var page = formal ? client.citations(source, slug, offset, pin)
+                              : client.citationsByProducer(producer, source, offset, pin);
             model.addAttribute("page", page);
             if (source != null && page != null && !page.results().isEmpty()) {
                 URI recorded = URI.create(source);

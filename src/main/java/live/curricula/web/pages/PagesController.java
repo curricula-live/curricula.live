@@ -233,7 +233,7 @@ public class PagesController {
                 model.addAttribute("relationshipsAtLimit", relationships.size() >= 100);
             });
         }
-        if ("connections".equals(activeView)) {
+        if ("overview".equals(activeView) || "connections".equals(activeView)) {
             articleSection(model, () -> {
                 var neighborhood = slug == null
                         ? client.neighborhoodByIri(iri, 2, "asserted", "taxonomy", "", ConceptArticle.BROADER)
