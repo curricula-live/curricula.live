@@ -326,7 +326,16 @@
       });
       const actions = html("div", "", "graph-node-actions");
       actions.append(link, button);
+      if (detail.slug && detail.label) {
+        const collect = html("button", "+ Collect", "planner-collect");
+        collect.type = "button";
+        collect.dataset.collectIri = detail.iri;
+        collect.dataset.collectLabel = detail.label;
+        collect.dataset.collectSlug = detail.slug;
+        actions.append(collect);
+      }
       inspector.append(actions);
+      window.PlannerCollection?.update();
     }
 
     const statements = [...graph.edges.values()].filter(edge => edge.subject === iri || edge.object === iri);

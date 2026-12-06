@@ -46,7 +46,15 @@
     if(selected!==root){
       const link=element("a","Open concept →");link.href=M.conceptUrl(selected);top.append(link);
     } else top.append(element("span","Current article","neighborhood-context"));
+    const detail=model.details.get(selected);
+    if(detail?.slug && detail.label){
+      const collect=element("button","+ Collect","planner-collect");
+      collect.type="button";collect.dataset.collectIri=detail.iri;
+      collect.dataset.collectLabel=detail.label;collect.dataset.collectSlug=detail.slug;
+      top.append(collect);
+    }
     inspector.append(top);
+    window.PlannerCollection?.update();
     const relevant=view.edges.filter(e=>M.adjacent(e,selected));
     if(!relevant.length){inspector.append(element("p","No displayed relationships."));return;}
     const list=element("ul",null,"neighborhood-relations");

@@ -20,6 +20,7 @@
   <p th:if="${concept == null and !unavailable}" class="notice">Concept not found.</p>
   <article th:if="${concept != null}">
     <h1 th:text="${concept.label}">Concept label</h1>
+    <button class="planner-collect" type="button" th:attr="data-collect-iri=${concept.iri},data-collect-label=${concept.label},data-collect-slug=${concept.slug}">+ Collect</button>
     <ul class="article-aliases" aria-label="Alternative terminology" th:if="${aliases != null and !aliases.isEmpty()}">
       <li th:each="alias : ${aliases}" th:text="${alias.text}" th:lang="${alias.language ?: null}">Alternative name</li>
     </ul>

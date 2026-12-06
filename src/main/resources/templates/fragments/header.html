@@ -7,7 +7,7 @@
     <a href="/search" th:attr="aria-current=${navSection == 'concepts' ? 'true' : null}">Concepts</a>
     <a href="/graph" th:attr="aria-current=${navSection == 'atlas' ? 'true' : null}">Atlas</a>
     <a href="/evidence" th:attr="aria-current=${navSection == 'evidence' ? 'true' : null}">Evidence</a>
-    <a th:if="${planningEnabled}" href="/teach" th:attr="aria-current=${navSection == 'planning' ? 'true' : null}">Teacher Planning</a>
+    <a href="/planner" th:attr="aria-current=${navSection == 'planning' ? 'true' : null}">Teacher Planning <span data-collection-count aria-label="Collected concepts"></span></a>
     <span class="site-nav-divider" aria-hidden="true"></span>
     <a th:if="${planningEnabled}" href="/teach" data-dialog="account-dialog" class="site-avatar" aria-label="Account" title="Account">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-4 2.8-6.2 6.5-6.2s5.9 2.2 6.5 6.2"/></svg>
@@ -29,5 +29,6 @@
     </div>
   </dialog>
   <script src="/js/site-dialogs.js" defer></script>
+  <script src="/js/planner-collection.js" defer></script>
 </header>
 </body></html>
