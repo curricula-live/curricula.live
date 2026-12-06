@@ -238,18 +238,24 @@ public class PagesController {
     @GetMapping("/learning-resources")
     public String learningResources(@RequestParam String iri,
             @RequestParam(defaultValue = "") String provider, @RequestParam(defaultValue = "") String type,
+            @RequestParam(defaultValue = "") String language, @RequestParam(defaultValue = "") String difficulty,
             @RequestParam(defaultValue = "0") int offset, Model model) {
-        loadLearningResources(iri, provider, type, offset, model);
+        loadLearningResources(iri, provider, type, language, difficulty, offset, model);
         model.addAttribute("resourceFragmentRequested", true);
         return "fragments/learning-resources :: section";
     }
 
     private void loadLearningResources(String iri, String provider, String type, int offset, Model model) {
+        loadLearningResources(iri,provider,type,"","",offset,model);
+    }
+    private void loadLearningResources(String iri, String provider, String type, String language, String difficulty, int offset, Model model) {
         model.addAttribute("resourceIri", iri);
         model.addAttribute("resourceProvider", provider);
         model.addAttribute("resourceType", type);
+        model.addAttribute("resourceLanguage", language);
+        model.addAttribute("resourceDifficulty", difficulty);
         try {
-            var page = client.learningResources(iri, provider, type, offset);
+            var page = language.isBlank() && difficulty.isBlank() ? client.learningResources(iri, provider, type, offset) : client.learningResources(iri,provider,type,language,difficulty,offset);
             if (page != null && (!page.preview() || resourcePreview && "127.0.0.1".equals(bindAddress))) {
                 model.addAttribute("learningResources", page);
             }
