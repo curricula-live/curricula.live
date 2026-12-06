@@ -33,10 +33,23 @@ public final class DraftPlannerPages {
             live.curricula.web.catalog.EducationContext education = null;
             try { education = catalog.education(concept.iri()); }
             catch (RestClientException unavailable) { /* optional recorded context */ }
-            return new StarterConcept(concept, education);
+            return new StarterConcept(concept, education != null && education.available() && concept.iri().equals(education.conceptIri()) ? education : null);
         } catch (org.springframework.web.client.HttpClientErrorException.NotFound ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         } catch (RestClientException ex) { throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE); }
+    }
+
+    public record LessonContext(live.curricula.web.catalog.EducationContext education,
+                                live.curricula.web.catalog.LearningResources.Page resources) {}
+    @GetMapping("/planner/lesson-context") @ResponseBody
+    public LessonContext lessonContext(@RequestParam String slug) {
+        var starter = starterConcept(slug);
+        live.curricula.web.catalog.LearningResources.Page resources = null;
+        try {
+            var page = catalog.learningResources(starter.concept().iri(), "", "", 0);
+            if (page != null && !page.preview()) resources = page;
+        } catch (RestClientException unavailable) { /* optional qualified snapshot */ }
+        return new LessonContext(starter.education(), resources);
     }
 
     @GetMapping("/planner/neighborhood") @ResponseBody

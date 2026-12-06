@@ -52,3 +52,30 @@
 .planner-secondary-tab{margin-left:auto}
 @media(max-width:850px){.planner-settings #planner-weekdays{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.planner-workspace[data-stage=sequence]{display:flex;flex-direction:column}.planner-settings form,.planner-inline-editor .planner-fields{display:block}.planner-settings #planner-weekdays{grid-template-columns:1fr 1fr}.planner-tabs button{white-space:normal}.planner-secondary-tab{margin-left:0}.planner-toolbar{align-items:flex-start}}
+
+/* Prevent min-content controls from widening small screens. */
+.planner-shell{width:100%;min-width:0}
+.planner-shell [hidden]{display:none!important}
+.planner-shell label,.planner-shell fieldset,.planner-shell input,.planner-shell select,.planner-shell textarea,.planner-settings #planner-weekdays>*{min-width:0}
+.planner-shell .planner-actions>button,.planner-shell .planner-actions>a,.planner-shell .planner-toolbar>*{margin:0}
+.planner-shell .planner-course-lesson p{margin:.4rem 0}
+.planner-course-unit>summary{margin-bottom:.4rem}
+.planner-concept-chip{max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere}
+.planner-concept-chip button{margin:0}
+.planner-context{padding:.75rem;background:#f4f7f3;border-radius:5px;margin:.6rem 0;font-size:.86rem}
+.planner-context ul{padding-left:1.2rem;margin:.5rem 0}
+.planner-context li{overflow-wrap:anywhere}
+.planner-context h4{margin:.65rem 0 .25rem;font-size:.9rem}
+.planner-shell .planner-start select{max-width:100%;white-space:normal;text-overflow:ellipsis}
+@media(max-width:650px){
+ .planner-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.15rem}
+ .planner-tabs button{min-width:0;margin:0;padding:.6rem .25rem}
+ .planner-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .planner-settings #planner-weekdays{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+ .planner-shell fieldset label{grid-template-columns:minmax(0,1fr) minmax(0,3.5rem);gap:.25rem;font-size:.8rem}
+ .planner-shell .planner-panel{max-width:100%;overflow-wrap:anywhere}
+ .planner-shell .planner-start{padding:.75rem}
+ .planner-heading h1{font-size:1.7rem}
+ .planner-heading .planner-actions{margin-top:.25rem}
+ .planner-shell .planner-muted{font-size:.82rem}
+}
