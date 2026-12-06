@@ -25,12 +25,24 @@ public class CatalogClient {
     }
 
     public LearningResources.Page learningResources(String iri, String provider, String type, int offset) {
+        return learningResources(iri, provider, type, "", "", offset);
+    }
+    public LearningResources.Page learningResources(String iri, String provider, String type, String language, String difficulty, int offset) {
         return client.get().uri(builder -> builder.path("/api/v1/concepts/by-iri/resources")
                 .queryParam("iri", "{iri}").queryParam("offset", offset).queryParam("limit", 6)
                 .queryParamIfPresent("provider", provider.isBlank() ? Optional.empty() : Optional.of("{provider}"))
                 .queryParamIfPresent("type", type.isBlank() ? Optional.empty() : Optional.of("{type}"))
-                .build(Map.of("iri", iri, "provider", provider, "type", type)))
+                .queryParamIfPresent("language", language.isBlank() ? Optional.empty() : Optional.of("{language}"))
+                .queryParamIfPresent("difficulty", difficulty.isBlank() ? Optional.empty() : Optional.of("{difficulty}"))
+                .build(Map.of("iri", iri, "provider", provider, "type", type,"language",language,"difficulty",difficulty)))
                 .retrieve().body(LearningResources.Page.class);
+    }
+
+    public List<ConceptSummary> browse(int offset, int limit) {
+        var result = client.get().uri(builder -> builder.path("/api/v1/concepts")
+                .queryParam("offset", offset).queryParam("limit", limit).build())
+                .retrieve().body(new ParameterizedTypeReference<List<ConceptSummary>>() {});
+        return result == null ? List.of() : result;
     }
 
     public SearchResults search(String query) {

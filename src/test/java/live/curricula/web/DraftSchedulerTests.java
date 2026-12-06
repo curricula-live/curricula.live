@@ -22,6 +22,17 @@ class DraftSchedulerTests {
         assertEquals(30,result.unscheduled().getFirst().minutes());
         assertTrue(result.allocations().contains(new Allocation("b",first,60)));
     }
+    @Test void assessmentsWaitForAWholePeriodAndReportAnUnfitAssessment() {
+        var result = generate(new Request(first,first.plusDays(2),null,
+                List.of(new Session(1,50), new Session(2,40), new Session(3,50)), List.of(),
+                List.of(new Task("prior",40), new Task("assessment",50), new Task("long-test",60,"Test",false)),
+                List.of(new Allocation("assessment",first,10))));
+        assertTrue(result.allocations().contains(new Allocation("assessment",first.plusDays(2),50)));
+        assertEquals(1, result.allocations().stream().filter(a -> a.taskId().equals("assessment")).count());
+        assertEquals(60, result.unscheduled().getFirst().minutes());
+        assertTrue(result.warnings().stream().anyMatch(w -> w.contains("uninterrupted 60-minute period")));
+    }
+
     @Test void rejectsDuplicates() {
         assertThrows(IllegalArgumentException.class,()->generate(new Request(first,first,null,List.of(),
                 List.of(),List.of(new Task("a",1),new Task("a",1)),List.of())));

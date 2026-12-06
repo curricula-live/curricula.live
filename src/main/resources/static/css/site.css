@@ -151,7 +151,8 @@ h1{font-size:clamp(2.4rem,5.5vw,4.4rem);line-height:1.1;letter-spacing:-.05em;ma
   transform: translateY(-150%);
 }
 
-.skip-link:focus { transform: translateY(0); }
+.skip-link:focus { transform: translateY(0); top:.25rem; }
+.site-header:has(.skip-link:focus) { margin-top:3rem; }
 
 :where(a, button, input, select, summary):focus-visible {
   outline: 2px solid var(--blue);
@@ -709,3 +710,38 @@ body > main.container > h1:not(.utility-title) {
   .neighborhood-relations>li {grid-template-columns:minmax(0,1fr) auto}
   .neighborhood-predicate {grid-column:1/-1}
 }
+
+#teacher-planning-drawer { position:fixed; z-index:20; inset:0 0 0 auto; width:min(440px,100%); background:var(--surface,#fff); border-left:1px solid #cbd6d1; box-shadow:-12px 0 40px #17372b14; display:flex; flex-direction:column; }
+#teacher-planning-drawer[hidden] { display:none; }
+#teacher-planning-drawer.is-expanded { width:100%; }
+#teacher-planning-drawer iframe { flex:1; width:100%; border:0; background:#fff; }
+.planner-drawer-bar { padding:.65rem 1rem; display:flex; justify-content:space-between; gap:.75rem; border-bottom:1px solid #dce5df; }
+@media (min-width: 860px) {
+  body.planner-drawer-open { margin-right:440px; }
+}
+.planner-collect { display:inline-flex; align-items:center; gap:.4rem; border-radius:1.5rem; }
+.planner-collect svg { width:.95em; height:1em; stroke:currentColor; fill:none; stroke-width:1.7; }
+.planner-collect[aria-pressed=true] svg { fill:currentColor; }
+.article-intro-heading { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:.6rem; }
+.article-definitions { max-width:76ch; font-size:1.08rem; line-height:1.7; }
+#home-suggestions[hidden] { display:none; }
+#neighborhood-dialog { width:min(1200px,calc(100vw - 1rem)); max-width:none; max-height:calc(100dvh - 1rem); padding:1rem; border:1px solid #b9c9bf; border-radius:.6rem; }
+#neighborhood-dialog::backdrop { background:#14292080; }
+#neighborhood-dialog .neighborhood-frame { min-height:min(52vh,520px); }
+.neighborhood-canvas[hidden] { display:none; }
+#neighborhood-dialog .neighborhood-heading { margin-bottom:.65rem; }
+.neighborhood-perspective { display:block; padding:.45rem .6rem; }
+.neighborhood-frame .neighborhood-status { margin:.6rem; }
+.evidence-page { max-width:860px; }
+.evidence-records { padding-left:1.35rem; }
+.evidence-records > li { padding:.85rem 0; border-top:1px solid #dfe7e2; overflow-wrap:anywhere; }
+.evidence-records details,.evidence-source { display:block; margin-top:.32rem; font-size:.9rem; }
+.evidence-records .iri { color:#43524c; }
+.article-section details > summary > small { color:#46584e; margin-left:.7rem; }
+.resource-list p { margin:.25rem 0 .65rem; }
+.resource-filters { margin:.65rem 0; }
+@media (max-width: 859px) {
+  #teacher-planning-drawer:not(.is-expanded) { inset:auto 0 0; width:100%; height:68dvh; border-left:0; border-top:1px solid #cbd6d1; box-shadow:0 -8px 32px #17372b20; }
+}
+#neighborhood-dialog .neighborhood-heading h2 { margin:.25rem 0; }
+.neighborhood-controls button[hidden] { display:none; }

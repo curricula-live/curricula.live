@@ -7,7 +7,7 @@
     <a href="/search" th:attr="aria-current=${navSection == 'concepts' ? 'true' : null}">Concepts</a>
     <a href="/graph" th:attr="aria-current=${navSection == 'atlas' ? 'true' : null}">Atlas</a>
     <a href="/evidence" th:attr="aria-current=${navSection == 'evidence' ? 'true' : null}">Evidence</a>
-    <a href="/planner" th:attr="aria-current=${navSection == 'planning' ? 'true' : null}">Teacher Planning <span data-collection-count aria-label="Collected concepts"></span></a>
+    <a href="/planner" data-planner-toggle th:attr="aria-current=${navSection == 'planning' ? 'true' : null}">Teacher Planning <span data-collection-count aria-label="Collected concepts"></span></a>
     <span class="site-nav-divider" aria-hidden="true"></span>
     <a th:if="${planningEnabled}" href="/teach" data-dialog="account-dialog" class="site-avatar" aria-label="Account" title="Account">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-4 2.8-6.2 6.5-6.2s5.9 2.2 6.5 6.2"/></svg>
@@ -25,10 +25,11 @@
         <p th:unless="${signedIn}">Sign in to access your teacher workspace.</p>
         <a class="account-action" href="/teach" th:text="${signedIn ? 'Open teacher workspace' : 'Sign in'}">Sign in</a>
       </th:block>
-      <p th:unless="${planningEnabled}">Accounts and teacher planning are not enabled on this deployment. You can explore the knowledge base without signing in.</p>
+      <p th:unless="${planningEnabled}">Account plans are unavailable. Teacher Planning saves drafts in this browser.</p>
     </div>
   </dialog>
   <script src="/js/site-dialogs.js" defer></script>
-  <script src="/js/planner-collection.js?v=p003-1" defer></script>
+  <script src="/js/planner-collection.js?v=j006" defer></script>
+  <script src="/js/planner-drawer.js" defer></script>
 </header>
 </body></html>
