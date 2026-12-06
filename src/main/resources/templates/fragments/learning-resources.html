@@ -19,6 +19,7 @@
         <option value="discrete" th:selected="${resourceProvider == 'discrete'}">Discrete Mathematics</option>
         <option value="codeforces" th:selected="${resourceProvider == 'codeforces'}">Codeforces</option>
         <option value="cses" th:selected="${resourceProvider == 'cses'}">CSES</option>
+        <option value="usaco" th:selected="${resourceProvider == 'usaco'}">USACO</option>
         <option value="atcoder" th:selected="${resourceProvider == 'atcoder'}">AtCoder</option>
       </select></label>
       <label>Type <select name="type">
@@ -46,7 +47,7 @@
           <span th:if="${r.language != null}" th:text="${' · ' + r.language}"></span>
           <span th:if="${r.subcategory == 'Source practice set'}"> · Source practice set</span>
           <span th:if="${r.difficulty != null}" th:text="${' · ' + r.difficulty}"></span>
-          <span th:if="${r.urlStatus != 'VERIFIED'}"> · Unverified link</span>
+          <span th:if="${!r.linkEvidenceLabel().isEmpty()}" th:text="${' · ' + r.linkEvidenceLabel()}"></span>
         </p>
       </li>
     </ul>
