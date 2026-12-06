@@ -41,15 +41,19 @@ try{
  await click('[data-action=load-template]');await ready('sequence');
  let d=await draft();assert.equal(d.syllabus,'Cambridge IGCSE 0478');assert.equal(d.sessions[0].minutes,120);assert.ok(d.excluded.includes('2026-12-23'));
  let lessons=d.units.flatMap(u=>u.items);assert.ok(lessons.length>=10);assert.ok(lessons.some(l=>l.concepts.length>1));assert.ok(lessons.flatMap(l=>l.concepts).some(c=>c.placements?.length));console.log('PASS Cambridge starter with recorded curriculum placements',lessons.length,'lessons');
- await screenshot('desktop-structure');
+ await click('[data-action=concept-context]');await wait(()=>ev('!!document.querySelector(".planner-context h4")'),'concept context');await click('[data-action=close-context]');await screenshot('desktop-structure');
  await nav('/concepts/binary-heap');await click('article [data-collect-slug="binary-heap"]');
  await nav('/planner');await ready('sequence');await click('[data-action=item-edit]');await attach('binary-heap');
  d=await draft();assert.ok(d.units[0].items[0].concepts.some(c=>c.slug==='binary-heap'));
  await ev('var f=document.querySelector("[data-edit-lesson]");f.elements.label.value="Binary representations and structures";f.elements.objectives.value="Compare representations";f.requestSubmit()');
  d=await plan();assert.equal(d.result.unscheduled.length,0);assert.ok(!d.result.slots.some(x=>x.date==='2026-12-23'));assert.ok(d.result.allocated>0);
  await click('[data-action=lesson]');await ev('var f=document.querySelector("#planner-edit");f.elements.title.value="Protected first lesson";f.elements.lock.checked=true;f.requestSubmit()');
- d=await plan();assert.equal(d.locked.length,1);assert.ok(d.result.allocations.some(a=>a.taskId===d.locked[0].taskId&&a.date===d.locked[0].date&&a.minutes===d.locked[0].minutes));
- await screenshot('desktop-schedule');
+ d=await draft();assert.equal(d.stale,false);assert.equal(d.locked.length,1);assert.ok(d.result.allocations.some(a=>a.taskId===d.locked[0].taskId&&a.date===d.locked[0].date&&a.minutes===d.locked[0].minutes));
+ const first=d.locked[0], free=d.result.slots.find(slot=>slot.date!==first.date&&slot.minutes-d.result.allocations.filter(a=>a.date===slot.date).reduce((n,a)=>n+a.minutes,0)>=first.minutes);
+ assert.ok(free);const unchanged=d.result.allocations.filter(a=>!(a.taskId===first.taskId&&a.date===first.date&&a.minutes===first.minutes)).map(a=>JSON.stringify(a)).sort();
+ await click('[data-action=lesson]');await ev('var f=document.querySelector("#planner-edit");f.elements.date.value='+JSON.stringify(free.date)+';f.elements.lock.checked=true;f.requestSubmit()');
+ d=await draft();assert.equal(d.stale,false);assert.ok(d.locked.some(a=>a.taskId===first.taskId&&a.date===free.date));assert.deepEqual(d.result.allocations.filter(a=>!(a.taskId===first.taskId&&a.date===free.date&&a.minutes===first.minutes)).map(a=>JSON.stringify(a)).sort(),unchanged);
+ console.log('PASS protected manual move leaves other allocations unchanged');await screenshot('desktop-schedule');
  await cdp('Page.reload');await ready('sequence');assert.equal((await draft()).locked.length,1);await click('[data-action=view][data-value=timeline]');assert.match(await ev('document.querySelector("#planner-center").innerText'),/Protected first lesson/);
  await click('[data-action=export-csv]');await click('[data-action=export-ics]');await click('[data-action=export-json]');
  for(const file of ['teaching-plan.csv','teaching-plan.ics','teaching-draft.json'])await wait(()=>fs.stat(path.join(downloads,file)),'export '+file);
@@ -69,7 +73,10 @@ try{
  await click('[data-action=view][data-value=sequence]');await ev('var f=document.querySelector("[data-edit-lesson]");f.elements.minutes.value="120";f.requestSubmit()');
  d=await plan();assert.equal(d.result.unscheduled.length,0);
  await click('[data-action=export-csv]');console.log('PASS workflow B, custom multi-concept course and capacity resolution');
- for(const width of [800,390]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500});await delay(200);for(const v of ['setup','sequence','timeline','graph']){await click('[data-action=view][data-value='+v+']');await delay(150);const w=await ev('({scroll:document.documentElement.scrollWidth,inner:window.innerWidth})');assert.ok(w.scroll<=w.inner+2,v+' overflow '+JSON.stringify(w));await screenshot(width+'-'+v);}}
+ for(const width of [800,390]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500});await delay(200);for(const v of ['setup','sequence','timeline','graph']){await click('[data-action=view][data-value='+v+']');await delay(150);const w=await ev('({scroll:document.documentElement.scrollWidth,inner:window.innerWidth})');assert.ok(w.scroll<=width+2&&w.inner<=width+2,v+' overflow '+JSON.stringify(w));await screenshot(width+'-'+v);}}
+ await ev('localStorage.setItem("curricula.planner.draft.v1",JSON.stringify({title:"Legacy plan",group:"Group",syllabus:"Old syllabus",start:"2026-09-01",end:"2027-06-30",exam:"",sessions:[{weekday:3,minutes:60}],excluded:[],assessment:0,revision:0,reserve:0,units:[{id:"old-unit",name:"Old unit",items:[{id:"old-occurrence",iri:"https://curricula.live/id/formal-sciences/concept/program-variable",slug:"program-variable",label:"Program variable",minutes:60,type:"Theory",objectives:"Old objective",notes:"Old notes"}]}],locked:[],lessonDetails:{},result:null,stale:true}))');
+ await cdp('Page.reload');await ready('sequence');assert.match(await ev('document.querySelector("#planner-center").innerText'),/Program variable/);
+ await click('[data-action=item-edit]');await ev('document.querySelector("[data-edit-lesson]").requestSubmit()');d=await draft();assert.equal(d.units[0].items[0].id,'old-occurrence');assert.equal(d.units[0].items[0].concepts[0].slug,'program-variable');assert.equal(d.units[0].items[0].objectives,'Old objective');console.log('PASS backward-compatible draft migration');
  assert.deepEqual(errors,[]);console.log('PASS tablet and mobile stages; no JS exceptions');
  await fs.writeFile(path.join(output,'PASS.json'),JSON.stringify({base,workflowA:true,workflowB:true,errors},null,2));
 }catch(e){console.error(e);process.exitCode=1;}finally{ws?.close();browser.kill();await delay(200);await fs.rm(dir,{recursive:true,force:true}).catch(()=>{});}
