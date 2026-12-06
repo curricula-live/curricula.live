@@ -14,11 +14,16 @@
     </section>
     <section th:if="${education.curriculumMappings != null and !education.curriculumMappings.isEmpty()}">
       <h3>Curriculum placements</h3>
-      <ul><li th:each="item : ${education.curriculumMappings}">
-        <a th:if="${item.sourceIri != null}" th:href="${item.sourceIri}"
-           th:text="${item.label ?: item.value}" th:lang="${item.language ?: null}"></a>
-        <span th:unless="${item.sourceIri != null}" th:text="${item.label ?: item.value}"></span>
-      </li></ul>
+      <ul class="curriculum-placements">
+        <li th:each="item : ${education.curriculumMappings}" th:with="placement=${item.placementLabel()}"
+            th:lang="${item.language ?: null}">
+          <a th:if="${item.sourceIri != null}" th:href="${item.sourceIri}"
+             th:text="${placement.title}"
+             th:attr="aria-label=${placement.detail == null ? null : placement.title + ' · ' + placement.detail}"></a>
+          <span th:unless="${item.sourceIri != null}" th:text="${placement.title}"></span>
+          <small th:if="${placement.detail != null}" th:text="${placement.detail}"></small>
+        </li>
+      </ul>
     </section>
     <section th:if="${education.teachingNotes != null and !education.teachingNotes.isEmpty()}">
       <h3>Teaching notes</h3>

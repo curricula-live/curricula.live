@@ -48,6 +48,7 @@ public final class ConceptArticle {
             Map.entry(VOCAB + "requiresPremise", new DirectionLabels("Required premises", "Required as a premise by")),
             Map.entry(VOCAB + "requiresAssumption", new DirectionLabels("Required assumptions", "Assumed by")),
             Map.entry(VOCAB + "requires", new DirectionLabels("Requirements", "Required by")),
+            Map.entry(VOCAB + "introducesEntityType", new DirectionLabels("Introduces", "Introduced by")),
             Map.entry(VOCAB + "computes", new DirectionLabels("Computes", "Computed by")),
             Map.entry(VOCAB + "solves", new DirectionLabels("Solves", "Solved by")),
             Map.entry(VOCAB + "guarantees", new DirectionLabels("Guarantees", "Guaranteed by")));
@@ -107,11 +108,21 @@ public final class ConceptArticle {
                 .filter(edge -> BROADER.equals(edge.predicate()) && "asserted".equals(edge.graph()))
                 .map(edge -> new Endpoints(edge.subject(), edge.object()))
                 .collect(Collectors.toSet());
-        return edges.stream()
-                .filter(edge -> !(SKOS.concat("narrower").equals(edge.predicate())
-                        && "inferred".equals(edge.graph())
-                        && assertedBroader.contains(new Endpoints(edge.object(), edge.subject()))))
-                .toList();
+        Set<Endpoints> specialisations = edges.stream()
+                .filter(edge -> (VOCAB + "specializes").equals(edge.predicate()) && "asserted".equals(edge.graph()))
+                .map(edge -> new Endpoints(edge.subject(), edge.object()))
+                .collect(Collectors.toSet());
+        return edges.stream().filter(edge -> {
+            if (BROADER.equals(edge.predicate())) {
+                return !specialisations.contains(new Endpoints(edge.subject(), edge.object()));
+            }
+            if ((SKOS + "narrower").equals(edge.predicate())) {
+                var inverse = new Endpoints(edge.object(), edge.subject());
+                return !specialisations.contains(inverse)
+                        && !("inferred".equals(edge.graph()) && assertedBroader.contains(inverse));
+            }
+            return true;
+        }).toList();
     }
 
     public static List<Derivation> derive(ConceptSummary concept, Neighborhood neighborhood) {

@@ -190,9 +190,9 @@ public class PagesController {
                 if ("overview".equals(activeView)) {
                     model.addAttribute("scientificLinks", ConceptArticle.linkGroups(scientific, 12));
                     model.addAttribute("contextLinks", ConceptArticle.linkGroups(context, 8));
-                    model.addAttribute("hasBroaderTopic", context.stream().anyMatch(statement ->
-                            !statement.incoming() && ConceptArticle.BROADER.equals(statement.assertion().predicate())
-                                    && "asserted".equals(statement.assertion().graph())));
+                    model.addAttribute("hasBroaderTopic", relationships.stream().anyMatch(edge ->
+                            iri.equals(edge.subject()) && ConceptArticle.BROADER.equals(edge.predicate())
+                                    && "asserted".equals(edge.graph())));
                 }
                 model.addAttribute("relationshipsAtLimit", relationships.size() >= 100);
             });

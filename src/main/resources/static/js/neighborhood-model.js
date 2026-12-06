@@ -10,7 +10,7 @@
     [vocab + "implementedBy", "implemented by"]
   ]);
   const predicateLabel = iri => readings.get(iri) || iri.split(/[/#]/).at(-1)
-    ?.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ") || iri;
+    ?.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ").toLowerCase() || iri;
   const graphUrl = (iri, params = {}) => "/graph/by-iri/data?" +
     new URLSearchParams({iri, depth:1, graph:"all", kind:"all", ...params});
   const conceptUrl = iri => "/concepts/by-iri?" + new URLSearchParams({iri});
