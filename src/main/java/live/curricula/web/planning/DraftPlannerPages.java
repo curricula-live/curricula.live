@@ -23,6 +23,22 @@ public final class DraftPlannerPages {
             return results==null || results.concepts()==null?List.of():results.concepts().stream().limit(100).toList();
         } catch(RestClientException ex) {throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);}
     }
+    public record StarterConcept(ConceptSummary concept, live.curricula.web.catalog.EducationContext education) {}
+    @GetMapping("/planner/starter-concept") @ResponseBody
+    public StarterConcept starterConcept(@RequestParam String slug) {
+        if (!slug.matches("[a-z0-9][-a-z0-9]{0,127}")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        try {
+            var concept = catalog.concept(slug);
+            if (concept == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            live.curricula.web.catalog.EducationContext education = null;
+            try { education = catalog.education(concept.iri()); }
+            catch (RestClientException unavailable) { /* optional recorded context */ }
+            return new StarterConcept(concept, education);
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        } catch (RestClientException ex) { throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE); }
+    }
+
     @GetMapping("/planner/neighborhood") @ResponseBody
     public Neighborhood neighborhood(@RequestParam String slug) {
         if(slug.isBlank() || slug.length()>200) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

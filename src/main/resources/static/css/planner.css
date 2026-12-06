@@ -16,3 +16,39 @@
 .planner-panel h2{margin-bottom:.65rem}
 .planner-panel form{margin-top:0}
 @media(max-width:650px){.planner-shell{padding-top:.6rem}.planner-heading h1{font-size:2rem}.planner-tabs{gap:.15rem}.planner-tabs button{font-size:.82rem;padding:.45rem .45rem;flex:1;white-space:nowrap}.planner-stats div{padding:.6rem}.planner-stats strong{font-size:1.15rem}.planner-heading .planner-actions{gap:.35rem}.planner-panel{padding:.7rem}}
+
+/* P002: staged course workspace. */
+.planner-shell{max-width:1280px;--pl-accent:#315c47;--pl-line:#dfe4de;--pl-soft:#e8f0e9}
+.planner-workspace[data-stage=setup]{display:block;max-width:850px;margin:auto}
+.planner-workspace[data-stage=setup] .planner-center,.planner-workspace[data-stage=setup] .planner-library{display:none}
+.planner-workspace[data-stage=sequence]{grid-template-columns:minmax(0,1fr) minmax(230px,300px)}
+.planner-workspace[data-stage=sequence] .planner-center{grid-column:1;grid-row:1}
+.planner-workspace[data-stage=sequence] .planner-library{grid-column:2;grid-row:1}
+.planner-workspace:not([data-stage=setup]) .planner-settings{display:none}
+.planner-workspace[data-stage=timeline],.planner-workspace[data-stage=graph]{display:block}
+.planner-workspace[data-stage=timeline] .planner-library,.planner-workspace[data-stage=graph] .planner-library{display:none}
+.planner-start{padding:1rem;background:#f4f7f3;border-radius:6px;margin-bottom:1.2rem}
+.planner-start h3{margin-top:0}.planner-advanced{border-top:1px solid var(--pl-line);padding:1rem 0}.planner-advanced summary{cursor:pointer;color:var(--pl-accent)}
+.planner-settings form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem 1rem}
+.planner-settings form>fieldset,.planner-settings form>details,.planner-settings form>button{grid-column:1/-1}
+.planner-settings #planner-weekdays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem 1rem}
+.planner-shell .planner-primary{width:auto;margin:0;padding:.6rem 1rem}
+.planner-toolbar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.planner-course-unit{border-bottom:1px solid var(--pl-line);margin:.7rem 0;padding:.6rem 0}
+.planner-course-unit>summary{cursor:pointer;list-style-position:outside;padding:.45rem .2rem;margin-left:1rem;color:#315c47;font-weight:600}
+.planner-course-unit>summary .planner-unit-meta{font-weight:400;font-size:.8rem;color:var(--pl-muted)}
+.planner-course-lesson{border-top:1px solid #edf0eb;padding:.6rem .5rem;margin:.25rem 0}
+.planner-course-lesson.selected{background:#f0f5ef;border-radius:5px}
+.planner-lesson-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.planner-lesson-head strong{font-weight:600}.planner-lesson-head small{color:var(--pl-muted)}
+.planner-concepts{display:flex;gap:.35rem;flex-wrap:wrap;margin:.35rem 0}
+.planner-concept-chip{display:inline-flex;align-items:center;gap:.35rem;background:#f1f5f0;padding:.2rem .45rem;border-radius:5px;font-size:.8rem}
+.planner-concept-chip button{padding:0 .2rem;border:0;background:transparent}
+.planner-inline-editor{padding:.75rem;background:#f9faf8;border-radius:5px;margin:.5rem 0}
+.planner-inline-editor label{margin:.4rem 0}.planner-inline-editor .planner-fields{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.planner-source-list{font-size:.8rem;padding-left:1rem;color:#54645a;overflow-wrap:anywhere}
+.planner-month{margin:1rem 0}.planner-month h3{border-bottom:2px solid #dfe4de;padding-bottom:.5rem;color:#315c47}
+.planner-interruption{font-size:.85rem;color:#6b6558;padding:.35rem .5rem;background:#f8f6f0}
+.planner-secondary-tab{margin-left:auto}
+@media(max-width:850px){.planner-settings #planner-weekdays{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.planner-workspace[data-stage=sequence]{display:flex;flex-direction:column}.planner-settings form,.planner-inline-editor .planner-fields{display:block}.planner-settings #planner-weekdays{grid-template-columns:1fr 1fr}.planner-tabs button{white-space:normal}.planner-secondary-tab{margin-left:0}.planner-toolbar{align-items:flex-start}}
