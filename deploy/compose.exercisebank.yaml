@@ -1,0 +1,15 @@
+# Apply to the same managed production stack, after the ontology and article authorization overrides.
+# Use only the independently reviewed and owner-authorized index.json; never the preview index.
+services:
+  api:
+    environment:
+      CURRICULA_RESOURCES_INDEX: /approved/exercisebank/index.json
+      CURRICULA_RESOURCES_INDEX_SHA256: "${EXERCISEBANK_INDEX_SHA256:?Pin exact owner-authorized resource publication}"
+      CURRICULA_RESOURCES_PRIVATE_PREVIEW: "false"
+    volumes:
+      - type: bind
+        source: "${EXERCISEBANK_INDEX_HOST_FILE:?Provide the qualified index.json}"
+        target: /approved/exercisebank/index.json
+        read_only: true
+        bind:
+          create_host_path: false
