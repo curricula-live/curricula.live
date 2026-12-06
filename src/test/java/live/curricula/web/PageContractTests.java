@@ -12,17 +12,35 @@ class PageContractTests {
  private HttpResponse<String> get(String path) throws Exception {
   return client.send(HttpRequest.newBuilder(URI.create("http://localhost:"+port+path)).GET().build(),HttpResponse.BodyHandlers.ofString());
  }
- @Test void homepage() throws Exception {var r=get("/");assertEquals(200,r.statusCode());assertTrue(r.body().contains("Explore the structure of learning"));}
+ @Test void homepage() throws Exception {var r=get("/");assertEquals(200,r.statusCode());assertTrue(r.body().contains("Search knowledge."));assertTrue(r.body().contains("Review concepts, plan lessons."));assertTrue(r.body().contains("brand-mark.svg"));assertTrue(r.body().contains("binary numbers"));}
  @Test void about() throws Exception {assertEquals(200,get("/about").statusCode());}
  @Test void searchPage() throws Exception {var r=get("/search");assertEquals(200,r.statusCode());assertTrue(r.body().contains("hx-get="));}
  @Test void htmxErrorIsShownWithoutFabricatedConcepts() throws Exception {
    var r=get("/search/results?q=binary");
    assertEquals(200,r.statusCode());
-   assertTrue(r.body().contains("not connected yet"));
+   assertTrue(r.body().contains("Concept search is temporarily unavailable"));
  }
  @Test void conceptWithoutBackendReturnsUnavailable() throws Exception {
    var r=get("/concepts/binary-search");
    assertEquals(503,r.statusCode());
-   assertTrue(r.body().contains("not connected yet"));
+   assertTrue(r.body().contains("temporarily unavailable"));
+ }
+ @Test void sharedChromeAndStandaloneUtilityPages() throws Exception {
+   for (String path : new String[]{"/", "/search", "/graph", "/evidence", "/about", "/privacy", "/contact"}) {
+     var response = get(path);
+     assertTrue(response.statusCode() == 200 || response.statusCode() == 503, path);
+     String html = response.body();
+     assertEquals(1, html.split("<header class=\"site-header\"", -1).length - 1, path);
+     assertEquals(1, html.split("<footer class=\"site-footer\"", -1).length - 1, path);
+     assertTrue(html.contains("id=\"account-dialog\""), path);
+     assertTrue(html.contains("/js/site-dialogs.js"), path);
+     for (String utility : new String[]{"about", "privacy", "contact"}) {
+       assertTrue(html.contains("href=\"/" + utility + "\""), path);
+       assertEquals(!path.equals("/" + utility), html.contains("id=\"" + utility + "-dialog\""), path);
+     }
+     assertFalse(html.contains("/oauth2/authorization/"), path);
+   }
+   assertTrue(get("/search").body().contains("href=\"/search\" aria-current=\"true\""));
+   assertTrue(get("/graph").body().contains("href=\"/graph\" aria-current=\"true\""));
  }
 }

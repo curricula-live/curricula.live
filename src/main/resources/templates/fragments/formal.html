@@ -1,0 +1,27 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<section th:fragment="evidence" class="section formal-section" id="formal-knowledge" aria-live="polite">
+  <h2>Formal knowledge</h2>
+  <p th:unless="${availability == 'AVAILABLE'}" role="status" th:text="${message}">Availability</p>
+  <th:block th:if="${availability == 'AVAILABLE'}">
+    <p class="formal-count" th:text="|${summary.reviewedAlignments} reviewed alignments · ${summary.distinctDeclarations} distinct declarations|"></p>
+    <p><span th:each="system : ${summary.formalSystems}" class="tag" th:text="${system}"></span></p>
+    <p class="notice">Reviewed witnesses establish only their recorded scope. Alternative formalizations are not automatically equivalent.</p>
+    <ul class="results formal-list">
+      <li th:each="row : ${rows}">
+        <a th:href="@{/formal/declaration(revision=${row.declaration.revisionId})}" th:text="${row.declaration.name}">Declaration</a>
+        <div><span class="tag" th:text="${row.alignment.role}"></span> <span class="tag" th:text="${row.declaration.formalSystem}"></span> <span class="tag" th:text="${row.declaration.kind}"></span></div>
+        <p th:text="${row.alignment.rationale}"></p>
+        <small th:text="|Source: ${row.declaration.source} · Verification: ${row.declaration.verificationStatus ?: 'Not recorded'}|"></small>
+        <small th:if="${row.declaration.mathematicalStatus != null}" th:text="|Mathematical status: ${row.declaration.mathematicalStatus}|"></small>
+        <small th:if="${row.declaration.directAdmission == true}">Direct admission recorded — not a proof of the conjecture.</small>
+      </li>
+    </ul>
+    <nav class="concept-nav" aria-label="Formal evidence pages">
+      <a th:if="${offset > 0}" th:href="@{/formal/evidence(concept=${conceptIri},offset=${offset - 25})}" th:attr="hx-get=@{/formal/evidence(concept=${conceptIri},offset=${offset - 25})}" hx-target="#formal-knowledge" hx-swap="outerHTML">Previous</a>
+      <a th:if="${offset + 25 < total}" th:href="@{/formal/evidence(concept=${conceptIri},offset=${offset + 25})}" th:attr="hx-get=@{/formal/evidence(concept=${conceptIri},offset=${offset + 25})}" hx-target="#formal-knowledge" hx-swap="outerHTML">Next</a>
+    </nav>
+    <details><summary>Publication identity</summary><p class="iri" th:text="${projection.projectionManifestSha256}"></p></details>
+  </th:block>
+</section>
+</body></html>

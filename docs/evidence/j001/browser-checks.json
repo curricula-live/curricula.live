@@ -1,0 +1,62 @@
+{
+  "articles": {
+    "ontomath-pro-e2114": {
+      "subject": "elementary mathematics",
+      "title": "Number"
+    },
+    "binary-heap": {
+      "subject": "data structures",
+      "title": "Binary heap"
+    },
+    "extended-gcd-modular-inverse": {
+      "subject": "number theory",
+      "title": "Modular inversion by extended Euclid"
+    },
+    "heap-sort": {
+      "subject": "algorithms",
+      "title": "Heapsort"
+    },
+    "many-one-reduction": {
+      "subject": "complexity",
+      "title": "Many-one reduction"
+    },
+    "dpll-algorithm": {
+      "subject": "logic",
+      "title": "DPLL algorithm"
+    },
+    "word-ram-fuel-bounded-execution": {
+      "subject": "formal verification",
+      "title": "Fuel-bounded Word RAM execution"
+    },
+    "cartesian-product": {
+      "subject": "mathematics",
+      "title": "Cartesian product"
+    },
+    "kruskal-s-algorithm": {
+      "subject": "reviewed formal evidence",
+      "title": "Kruskal's algorithm"
+    }
+  },
+  "viewports": {
+    "desktop": [
+      1440,
+      1000
+    ],
+    "tablet": [
+      768,
+      1024
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "workflows": [
+    "Graph depth, type, direction, zoom, fit and directed edges",
+    "Mobile graph and bounded neighborhood expansion",
+    "Two asserted premises and the applied SKOS rule",
+    "Reviewed alignment and exact declaration signature",
+    "Technical provenance and assertion witness",
+    "Pinned MathJax renderer with explicit inline TeX"
+  ]
+}

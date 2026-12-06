@@ -1,0 +1,34 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<footer th:fragment="siteFooter" class="site-footer">
+  <nav aria-label="Site information">
+    <a href="/about" th:attr="data-dialog=${navSection != 'about' ? 'about-dialog' : null},aria-current=${navSection == 'about' ? 'page' : null}">About</a>
+    <a href="/privacy" th:attr="data-dialog=${navSection != 'privacy' ? 'privacy-dialog' : null},aria-current=${navSection == 'privacy' ? 'page' : null}">Privacy</a>
+    <a href="/contact" th:attr="data-dialog=${navSection != 'contact' ? 'contact-dialog' : null},aria-current=${navSection == 'contact' ? 'page' : null}">Contact</a>
+  </nav>
+  <dialog th:unless="${navSection == 'about'}" id="about-dialog" class="site-dialog" aria-label="About">
+    <div class="dialog-panel">
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close About" autofocus>×</button>
+      <h2 class="utility-title">About</h2>
+      <div th:replace="~{fragments/utilities :: aboutContent}"></div>
+      <a class="utility-permalink" href="/about">Open About as a page</a>
+    </div>
+  </dialog>
+  <dialog th:unless="${navSection == 'privacy'}" id="privacy-dialog" class="site-dialog" aria-label="Privacy">
+    <div class="dialog-panel">
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close Privacy" autofocus>×</button>
+      <h2 class="utility-title">Privacy</h2>
+      <div th:replace="~{fragments/utilities :: privacyContent}"></div>
+      <a class="utility-permalink" href="/privacy">Open Privacy as a page</a>
+    </div>
+  </dialog>
+  <dialog th:unless="${navSection == 'contact'}" id="contact-dialog" class="site-dialog" aria-label="Contact">
+    <div class="dialog-panel">
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close Contact" autofocus>×</button>
+      <h2 class="utility-title">Contact</h2>
+      <div th:replace="~{fragments/utilities :: contactContent}"></div>
+      <a class="utility-permalink" href="/contact">Open Contact as a page</a>
+    </div>
+  </dialog>
+</footer>
+</body></html>

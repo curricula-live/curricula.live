@@ -1,0 +1,37 @@
+<span xmlns:th="http://www.thymeleaf.org" th:fragment="statement(statement)">
+  <th:block th:if="${statement.incoming}">
+    <a th:if="${#strings.contains(statement.relatedIri, '/concept/')}" th:href="@{/concepts/by-iri(iri=${statement.relatedIri})}" th:text="${statement.subject}"></a>
+    <span th:unless="${#strings.contains(statement.relatedIri, '/concept/')}" th:text="${statement.subject}"></span>
+    <span th:text="${statement.reading}"></span>
+    <span th:text="${statement.object}"></span>
+  </th:block>
+  <th:block th:unless="${statement.incoming}">
+    <span th:text="${statement.subject}"></span>
+    <span th:text="${statement.reading}"></span>
+    <a th:if="${#strings.contains(statement.relatedIri, '/concept/')}" th:href="@{/concepts/by-iri(iri=${statement.relatedIri})}" th:text="${statement.object}"></a>
+    <span th:unless="${#strings.contains(statement.relatedIri, '/concept/')}" th:text="${statement.object}"></span>
+  </th:block>
+</span>
+
+<ol xmlns:th="http://www.thymeleaf.org" th:fragment="list(rows, limit)" class="article-statements">
+  <li th:each="statement, row : ${rows}" th:if="${row.index < limit}">
+    <span th:replace="~{fragments/concept-statements :: statement(${statement})}"></span>
+    <small th:text="|${#strings.capitalize(statement.assertion.kind)} · ${#strings.capitalize(statement.assertion.graph)}|"></small>
+  </li>
+</ol>
+
+<dl xmlns:th="http://www.thymeleaf.org" th:fragment="groups(groups)" class="article-links">
+  <div th:each="group : ${groups}">
+    <dt th:text="${group.label}"></dt>
+    <dd>
+      <ul>
+        <li th:each="link : ${group.links}">
+          <a th:if="${#strings.contains(link.iri, '/concept/')}" th:href="@{/concepts/by-iri(iri=${link.iri})}"
+             th:text="${link.label}"></a>
+          <span th:unless="${#strings.contains(link.iri, '/concept/')}" th:text="${link.label}"></span>
+          <small th:if="${link.inferred}">Derived</small>
+        </li>
+      </ul>
+    </dd>
+  </div>
+</dl>

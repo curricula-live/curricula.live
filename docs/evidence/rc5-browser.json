@@ -1,0 +1,99 @@
+{
+  "checks": [
+    {
+      "name": "browser kruskal-s-algorithm"
+    },
+    {
+      "name": "browser many-one-reduction"
+    },
+    {
+      "name": "browser cartesian-product"
+    },
+    {
+      "name": "native dependency through second dependency page"
+    },
+    {
+      "name": "browser word-ram-fuel-bounded-execution"
+    },
+    {
+      "name": "browser boolean-circuit-satisfiability"
+    },
+    {
+      "name": "browser singleton-bound"
+    },
+    {
+      "name": "browser p-versus-np-separation-conjecture"
+    },
+    {
+      "name": "browser dpll-algorithm"
+    },
+    {
+      "name": "/search?q=Kruskal"
+    },
+    {
+      "name": "/concepts/dpll-algorithm"
+    },
+    {
+      "name": "/concepts/dpll-algorithm/graph"
+    },
+    {
+      "name": "/concepts/dpll-algorithm?view=curriculum"
+    },
+    {
+      "name": "/concepts/dpll-algorithm?view=pedagogical"
+    },
+    {
+      "name": "/concepts/by-iri?iri=https%3A%2F%2Fcurricula.live%2Fid%2Fformal-sciences%2Fconcept%2Fdpll-algorithm"
+    },
+    {
+      "name": "invalid identifiers and offsets refused"
+    },
+    {
+      "name": "public mutation refused"
+    }
+  ],
+  "htmx_transport": "CDN",
+  "scientific_workflows": [
+    {
+      "concept": "kruskal-s-algorithm",
+      "alignments": 4,
+      "elapsed_seconds": 1.855
+    },
+    {
+      "concept": "many-one-reduction",
+      "alignments": 3,
+      "elapsed_seconds": 0.53
+    },
+    {
+      "concept": "cartesian-product",
+      "alignments": 5,
+      "elapsed_seconds": 0.527
+    },
+    {
+      "concept": "word-ram-fuel-bounded-execution",
+      "alignments": 1,
+      "elapsed_seconds": 1.517
+    },
+    {
+      "concept": "boolean-circuit-satisfiability",
+      "alignments": 1,
+      "elapsed_seconds": 0.547
+    },
+    {
+      "concept": "singleton-bound",
+      "alignments": 1,
+      "elapsed_seconds": 0.821
+    },
+    {
+      "concept": "p-versus-np-separation-conjecture",
+      "alignments": 1,
+      "elapsed_seconds": 0.829
+    },
+    {
+      "concept": "dpll-algorithm",
+      "alignments": 0,
+      "elapsed_seconds": 0.639
+    }
+  ],
+  "result": "PASS"
+}

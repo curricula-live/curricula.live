@@ -1,0 +1,39 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="sections">
+  <section class="article-section" th:each="section : ${structuredSections}">
+    <h2 th:text="${section.title}"></h2>
+    <ol class="article-statements scientific-entries">
+      <li th:each="item : ${section.items}">
+        <h3 th:text="${item.entry.title}" th:lang="${item.entry.language ?: null}"></h3>
+        <p class="article-note" th:if="${item.entry.kind == 'proposition'}">Mechanically checked under the stated conditions</p>
+        <p class="scientific-prose" th:if="${item.entry.text != null}" th:text="${item.entry.text}" th:lang="${item.entry.language ?: null}" data-math></p>
+        <p class="article-notation" th:if="${item.notation != null}" th:text="${item.notation}"></p>
+        <p class="article-scope"><strong th:if="${item.entry.claimScope == 'necessary'}">Necessary condition. </strong><strong
+          th:if="${item.entry.claimScope == 'equivalent'}">Equivalence. </strong><span th:text="${item.entry.scopeNote}" data-math></span></p>
+        <dl class="scientific-conditions" th:unless="${item.conditions.isEmpty()}">
+          <th:block th:each="line : ${item.conditions}">
+            <dt th:text="${line.label}"></dt>
+            <dd><span th:text="${line.text}" data-math></span>
+                <span class="article-notation" th:text="${line.notation}"></span></dd>
+          </th:block>
+        </dl>
+        <details th:unless="${item.premises.isEmpty()}">
+          <summary>Derivation and premises</summary>
+          <p>Applied rule <span th:text="${item.entry.derivation.ruleLabel}"></span></p>
+          <small class="iri" th:text="${item.entry.derivation.ruleIri}"></small>
+          <ol>
+            <li th:each="premise : ${item.premises}">
+              <span th:text="${premise.text}" data-math></span>
+              <span class="article-notation" th:text="${premise.notation}"></span>
+              <small class="iri" th:text="${premise.assertion}"></small>
+            </li>
+          </ol>
+        </details>
+        <details>
+          <summary>Source and record</summary>
+          <p><a th:href="${item.entry.sourceIri}">Open recorded source</a></p>
+          <p class="iri" th:text="${item.entry.id}"></p>
+        </details>
+      </li>
+    </ol>
+  </section>
+</th:block>
