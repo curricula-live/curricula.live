@@ -16,8 +16,16 @@ public final class LearningResources {
                 case "codeforces" -> "Codeforces";
                 case "cses" -> "CSES";
                 case "atcoder" -> "AtCoder";
+                case "usaco" -> "USACO";
                 default -> provider;
             };
+        }
+        public String linkEvidenceLabel() {
+            if ("VERIFIED".equals(urlStatus)) return "";
+            if ("CATALOG_CORROBORATED".equals(urlStatus)) return "Catalog reference · live access not checked";
+            if ("HISTORICAL_URL".equals(urlStatus)) return "Historical link · live access not checked";
+            if ("HISTORICAL_ID".equals(urlStatus)) return "Reconstructed URL · private candidate";
+            return "Unverified link";
         }
         public String kindLabel() {
             return switch(type) {
