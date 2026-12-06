@@ -111,6 +111,26 @@ class ConceptRenderingTests {
         assertFalse(html.contains("Derived propositions"));
     }
 
+    @Test void contextualReferencesRequireSafeSourcesAndRecordedDirections() throws Exception {
+        var incoming = new ConceptDocumentation.ContextReference(BASE + "assertion/context", "scientific-cross-reference",
+                "incoming", UNIT, "Recorded relationship", "https://example.test/record",
+                "Applies under the recorded assumptions.");
+        var invalidSource = new ConceptDocumentation.ContextReference(BASE + "assertion/invalid", "scientific-cross-reference",
+                "outgoing", UNIT, "Invalid source fixture", "http://example.test/source", "Unqualified reference.");
+        var invalidDirection = new ConceptDocumentation.ContextReference(BASE + "assertion/direction",
+                "recommended-learning-context", "incoming", UNIT, "Invalid direction fixture",
+                "https://example.test/record", "Unqualified direction.");
+        when(api.documentation("dpll-algorithm")).thenReturn(new ConceptDocumentation(DPLL, List.of(),
+                List.of(), List.of(), "a".repeat(64), null, List.of(incoming, invalidSource, invalidDirection)));
+
+        var response = request("/concepts/dpll-algorithm");
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("Incoming cross-reference"));
+        assertTrue(response.body().contains("https://example.test/record"));
+        assertFalse(response.body().contains("Invalid source fixture"));
+        assertFalse(response.body().contains("Invalid direction fixture"));
+    }
+
     @Test void rendersRealScientificAndProvenanceFields() throws Exception {
         var response = request("/concepts/dpll-algorithm");
         assertEquals(200, response.statusCode());

@@ -50,7 +50,7 @@ public record StructuredKnowledge(String profile, String conceptIri, String mani
     private static boolean admissible(Entry entry) {
         if (entry.kind() == null || !SECTIONS.containsKey(entry.kind())
                 || !"published-reviewed".equals(entry.reviewState())
-                || !reference(entry.id()) || !reference(entry.sourceIri())
+                || !httpsReference(entry.id()) || !httpsReference(entry.sourceIri())
                 || !present(entry.title(), 240) || !present(entry.scopeNote(), 2000)
                 || entry.text() != null && !present(entry.text(), 4000)) return false;
         return switch (entry.kind()) {
@@ -64,10 +64,10 @@ public record StructuredKnowledge(String profile, String conceptIri, String mani
     }
 
     private static boolean eligibleTrace(Trace trace) {
-        return trace != null && "checked".equals(trace.status()) && reference(trace.ruleIri())
+        return trace != null && "checked".equals(trace.status()) && httpsReference(trace.ruleIri())
                 && present(trace.ruleLabel(), 200) && trace.premises() != null
                 && !trace.premises().isEmpty() && trace.premises().size() <= 12
-                && trace.premises().stream().allMatch(p -> p != null && reference(p.assertionIri()));
+                && trace.premises().stream().allMatch(p -> p != null && httpsReference(p.assertionIri()));
     }
 
     private static Item item(Entry entry) {
@@ -143,7 +143,7 @@ public record StructuredKnowledge(String profile, String conceptIri, String mani
         return value != null && !value.isBlank() && value.length() <= limit;
     }
 
-    private static boolean reference(String value) {
+    static boolean httpsReference(String value) {
         if (!present(value, 2048)) return false;
         try {
             URI uri = URI.create(value);
