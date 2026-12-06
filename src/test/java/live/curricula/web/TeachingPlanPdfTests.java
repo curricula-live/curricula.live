@@ -25,6 +25,35 @@ class TeachingPlanPdfTests {
             assertTrue(text.contains("Explică relația dintre funcții și algoritmi."));
         }
     }
+    @Test void annualPlanRepeatsHeadingsInLandscapeAndRetainsRomanianText() throws Exception {
+        var rows = IntStream.rangeClosed(1, 80).mapToObj(index -> new TeachingPlanPdf.AnnualRow(
+                "Măsurare", "Compară două măsurători", "Activitatea " + index, 1,
+                "Săptămâna " + index, "Consolidare")).toList();
+        var plan = new TeachingPlanPdf.AnnualPlan("ro", "Școala Gimnazială", "Ștefania Mureșan",
+                "Informatică", "IX", "2026–2027", "", 3, 108, 80, true, rows);
+        try (var pdf = Loader.loadPDF(TeachingPlanPdf.renderAnnual(plan))) {
+            assertTrue(pdf.getNumberOfPages() > 2);
+            var stripper = new PDFTextStripper();
+            for (int page = 1; page <= pdf.getNumberOfPages(); page++) {
+                assertTrue(pdf.getPage(page - 1).getMediaBox().getWidth() > pdf.getPage(page - 1).getMediaBox().getHeight());
+                stripper.setStartPage(page);
+                stripper.setEndPage(page);
+                String text = java.text.Normalizer.normalize(stripper.getText(pdf), java.text.Normalizer.Form.NFKC);
+                assertTrue(text.contains("Conținuturi și activități"));
+                if (page == 1) {
+                    assertTrue(text.contains("Ștefania Mureșan"));
+                    assertTrue(text.contains("PROIECT"));
+                }
+                if (page == pdf.getNumberOfPages()) assertTrue(text.contains("Activitatea 80"));
+            }
+        }
+        var english = new TeachingPlanPdf.AnnualPlan("en", "", "", "", "", "2026–2027",
+                "", 2, 0, 0, true, List.of());
+        try (var pdf = Loader.loadPDF(TeachingPlanPdf.renderAnnual(english))) {
+            assertTrue(new PDFTextStripper().getText(pdf).contains("Annual teaching plan · DRAFT"));
+        }
+    }
+
     @Test void emptyAndInvalidPlans() throws Exception {
         try(var pdf=Loader.loadPDF(TeachingPlanPdf.render(new TeachingPlanPdf.Plan("Course","","","","",List.of())))){
             assertTrue(new PDFTextStripper().getText(pdf).contains("No lessons have been added."));

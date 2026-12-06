@@ -42,7 +42,8 @@ class Phase3PublicPagesTests {
         assertEquals(200, page.statusCode());
         assertTrue(page.body().contains("Local draft"));
         assertTrue(page.body().contains("csrf-token"));
-        assertTrue(page.body().contains("Knowledge pathways"));
+        assertTrue(page.body().contains("Teaching weeks"));
+        assertFalse(get("/planner?embedded=true").body().contains("Primary navigation"));
         assertEquals(403, get("/teach").statusCode());
         assertTrue(get("/planner/catalog?q=variable").body().contains(c.iri()));
         assertEquals(400, get("/planner/catalog?q=").statusCode());

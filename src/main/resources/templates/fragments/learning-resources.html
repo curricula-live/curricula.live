@@ -1,12 +1,14 @@
 <section xmlns:th="http://www.thymeleaf.org" th:fragment="section"
          id="learning-resources" class="article-section" aria-labelledby="learning-resources-heading"
          th:if="${resourceFragmentRequested == true or (learningResources != null and learningResources.total > 0)}">
-  <h2 id="learning-resources-heading">Learning resources</h2>
+  <h2 id="learning-resources-heading">Practice and learning resources</h2>
   <p class="article-note" th:if="${learningResources != null and learningResources.preview}">
     Private preview — candidate alignments and unverified links; not cleared for publication.
   </p>
   <p class="article-note" th:if="${resourcesUnavailable == true}" role="status">Resources are temporarily unavailable.</p>
   <th:block th:if="${learningResources != null}">
+    <details th:if="${resourceFragmentRequested == true}" class="resource-filters">
+      <summary>Filter resources</summary>
     <form method="get" action="/learning-resources" hx-get="/learning-resources"
           hx-target="#learning-resources" hx-swap="outerHTML" class="article-note">
       <input type="hidden" name="iri" th:value="${resourceIri}">
@@ -39,9 +41,10 @@
       <button type="submit">Filter</button>
     </form>
     <p class="article-note">External references only. Related-topic labels may indicate one possible approach. Some competitive-programming topic evidence comes from <a href="https://usaco.guide/" rel="noopener noreferrer">USACO Guide</a>.</p>
+    </details>
     <p th:if="${learningResources.items.isEmpty()}" class="article-note" role="status">No matching resources.</p>
-    <ul class="article-statements">
-      <li th:each="r : ${learningResources.items}">
+    <ul class="article-statements resource-list">
+      <li th:each="r, row : ${learningResources.items}" th:if="${resourceFragmentRequested == true or row.index < 3}">
         <a th:href="${r.url}" th:text="${r.title}" rel="noopener noreferrer"></a>
         <p class="article-note">
           <span th:text="${r.kindLabel()}"></span> · <span th:text="${r.providerLabel()}"></span>
@@ -50,11 +53,15 @@
           <span th:if="${r.difficulty != null}" th:text="${' · ' + r.difficulty}"></span>
           <span th:if="${!r.relationLabel().isEmpty()}" th:text="${' · ' + r.relationLabel()}"></span>
           <span th:if="${r.provider == 'usaco'}"> · Topic evidence: USACO Guide</span>
-          <span th:if="${!r.linkEvidenceLabel().isEmpty()}" th:text="${' · ' + r.linkEvidenceLabel()}"></span>
+          <span th:if="${resourceFragmentRequested == true and !r.linkEvidenceLabel().isEmpty()}" th:text="${' · ' + r.linkEvidenceLabel()}"></span>
         </p>
       </li>
     </ul>
-    <nav aria-label="Learning resource pages" th:if="${learningResources.total > learningResources.limit}">
+    <a th:if="${resourceFragmentRequested != true and learningResources.total > 3}"
+       th:href="@{/learning-resources(iri=${resourceIri})}"
+       th:attr="hx-get=@{/learning-resources(iri=${resourceIri})}" hx-target="#learning-resources" hx-swap="outerHTML"
+       th:text="|Explore all ${learningResources.total} resources|">Explore all resources</a>
+    <nav aria-label="Learning resource pages" th:if="${resourceFragmentRequested == true and learningResources.total > learningResources.limit}">
       <a th:if="${learningResources.offset > 0}"
          th:href="@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},language=${resourceLanguage},difficulty=${resourceDifficulty},offset=${learningResources.offset - learningResources.limit})}"
          th:attr="hx-get=@{/learning-resources(iri=${resourceIri},provider=${resourceProvider},type=${resourceType},language=${resourceLanguage},difficulty=${resourceDifficulty},offset=${learningResources.offset - learningResources.limit})}"

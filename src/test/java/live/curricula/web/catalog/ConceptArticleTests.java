@@ -33,6 +33,21 @@ class ConceptArticleTests {
                 List.of(first, second, edge(A, BROADER, C, "asserted")), 2, false, List.of())).isEmpty());
     }
 
+    @Test
+    void derivesNarrowerTaxonomyWithPremisesInTheirAssertedOrder() {
+        var first = edge(C, BROADER, B, "asserted");
+        var second = edge(B, BROADER, A, "asserted");
+        var contextual = edge(D, "http://www.w3.org/2004/02/skos/core#related", B, "asserted");
+        var neighborhood = new Neighborhood(A, List.of(A, B, C, D),
+                List.of(first, second, contextual), 2, false, List.of());
+        var result = ConceptArticle.derive(CONCEPT, neighborhood);
+        assertEquals(1, result.size());
+        assertTrue(result.getFirst().narrower());
+        assertEquals(C, result.getFirst().broader());
+        assertEquals(first, result.getFirst().first().assertion());
+        assertEquals(second, result.getFirst().second().assertion());
+    }
+
     private static Relationship edge(String subject, String predicate, String object, String layer) {
         return new Relationship(subject, predicate, object, layer, "outgoing", "taxonomy", object,
                 "https://example.test/graph/" + layer);

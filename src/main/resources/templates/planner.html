@@ -1,21 +1,73 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Teacher Planning — curricula.live</title><link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/planner.css?v=p003-2">
-<meta th:if="${_csrf != null}" name="csrf-token" th:content="${_csrf.token}">
-<meta th:if="${_csrf != null}" name="csrf-header" th:content="${_csrf.headerName}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Teacher Planning — curricula.live</title>
+  <link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/calendar-planner.css">
+  <meta th:if="${_csrf != null}" name="csrf-token" th:content="${_csrf.token}">
+  <meta th:if="${_csrf != null}" name="csrf-header" th:content="${_csrf.headerName}">
 </head>
-<body><header th:replace="~{fragments/header :: siteHeader}"></header>
-<main id="content" class="planner-shell" tabindex="-1">
-  <div class="planner-heading"><div><h1>Teacher Planning</h1><p class="planner-muted" id="planner-course-caption">Local draft · saved in this browser</p></div><div class="planner-actions planner-global-actions"><button type="button" data-action="export-pdf" title="Generate a PDF on request; the draft remains stored in your browser">Download PDF</button><details class="planner-menu"><summary>More</summary><div class="planner-menu-items"><a th:if="${planningEnabled}" href="/teach">Account plans</a><button type="button" data-action="view" data-value="graph">Knowledge pathways</button><button type="button" data-action="export-json">Export draft</button><button type="button" data-action="print">Print</button><button type="button" data-action="reset-plan">Start a new plan</button></div></details></div></div>
-  <div id="planner-status" role="status" aria-live="polite"></div>
-  <div class="planner-tabs" role="group" aria-label="Planning views"><button type="button" data-action="view" data-value="setup">1 · Course setup</button><button type="button" data-action="view" data-value="sequence">2 · Course structure</button><button type="button" data-action="view" data-value="timeline">3 · Annual schedule</button></div>
-  <section id="planner-summary" class="planner-stats" aria-label="Teaching capacity"></section>
-  <div class="planner-workspace" data-stage="setup">
-    <aside id="planner-library" class="planner-library" hidden><h3>Find concepts</h3><p id="planner-target" class="planner-muted">Select a lesson to attach concepts.</p><form id="planner-search"><label for="catalog-query">Search real concepts</label><div class="planner-actions"><input id="catalog-query" required maxlength="160" placeholder="e.g. Boolean logic"><button>Search</button></div></form><div id="catalog-results" aria-live="polite"></div><details class="planner-collected" open><summary>Collected concepts <span id="planner-collection-size"></span></summary><div id="planner-collection"></div></details></aside>
-    <section class="planner-panel planner-center" id="planner-center" aria-label="Teaching plan"></section>
-    <aside class="planner-panel planner-settings"><h2>Configure your course</h2><section class="planner-start"><h3>Starting point</h3><p class="planner-muted">Choose an editable starting structure or build your own.</p><label>Choose a starting point<select id="planner-template"><option value="">Custom course</option><optgroup label="Curriculum-aligned starters (partial)"><option value="igcse">Cambridge IGCSE Computer Science 0478</option><option value="as">Cambridge AS &amp; A Level Computer Science 9618</option></optgroup><optgroup label="Suggested templates"><option value="ro">Romanian Informatics</option><option value="intro">Introductory programming</option><option value="math">Mathematics foundations</option></optgroup><optgroup label="Cross-curricular starters (suggested)"><option value="computational-math">Computing + Mathematics</option><option value="data-literacy">Data literacy across subjects</option></optgroup></select></label><button type="button" data-action="load-template" disabled>Load starter structure</button><p id="planner-template-status" role="status" class="planner-muted"></p></section><form id="planner-settings"><label>Course title<input name="title" maxlength="200" required></label><label>Class / group<input name="group" maxlength="200"></label><label>Start date<input type="date" name="start" required></label><label>End date<input type="date" name="end" required></label><details class="planner-advanced"><summary id="planner-week-summary">Weekly teaching schedule</summary><fieldset><legend>Teaching minutes per day</legend><div id="planner-weekdays"></div></fieldset></details><details class="planner-advanced"><summary>Course details and advanced constraints</summary><label>Subject<input name="subject" maxlength="200"></label><label>Educational level<input name="level" maxlength="200"></label><label>Qualification / syllabus<input name="syllabus" maxlength="200"></label><button class="planner-mini" type="button" data-action="current-year">Use current academic year dates</button><label>Exam date (optional)<input type="date" name="exam"></label><label>Excluded dates (one YYYY-MM-DD per line)<textarea name="excluded" rows="3"></textarea></label><label>Assessment minutes<input type="number" min="0" max="24000" name="assessment" required></label><label>Revision minutes<input type="number" min="0" max="24000" name="revision" required></label><label>Contingency minutes<input type="number" min="0" max="24000" name="reserve" required></label></details><button class="planner-primary" type="submit">Continue to course structure</button></form></aside>
+<body th:classappend="${embedded} ? 'planner-embedded'">
+<th:block th:unless="${embedded}"><header th:replace="~{fragments/header :: siteHeader}"></header></th:block>
+<main id="content" class="calendar-planner" tabindex="-1">
+  <div class="calendar-header">
+    <div><h1>Teacher Planning</h1><small>Local draft · saved in this browser</small></div>
+    <button id="annual-pdf" type="button">Download PDF</button>
   </div>
-  <section id="planner-print"></section>
-  <dialog id="planner-dialog" aria-labelledby="planner-dialog-title"><form method="dialog"><button class="planner-close" aria-label="Close">×</button></form><h2 id="planner-dialog-title">Lesson detail</h2><div id="planner-dialog-body"></div></dialog>
-</main><footer th:replace="~{fragments/footer :: siteFooter}"></footer><script defer src="/js/planner-defaults.js"></script><script defer src="/js/planner-starters.js?v=p003-2"></script><script defer src="/js/planner.js?v=p003-2"></script></body></html>
+  <div class="calendar-toolbar">
+    <label>Lessons per week <input id="weekly-lessons" type="number" min="1" max="35" value="2" required></label>
+    <span id="calendar-capacity"></span>
+  </div>
+  <p id="calendar-status" role="status"></p>
+  <details class="calendar-settings">
+    <summary>Plan settings</summary>
+    <form id="calendar-settings">
+      <label>School <input name="school" maxlength="160"></label>
+      <label>Teacher <input name="teacher" maxlength="160"></label>
+      <label>Course title <input name="title" maxlength="160"></label>
+      <label>Subject <input name="subject" maxlength="160"></label>
+      <label>Class <input name="group" maxlength="160"></label>
+      <label>Curriculum or qualification <input name="syllabus" maxlength="160"></label>
+      <label>Calendar <select name="calendar"><option value="ro">Romania, standard school year</option><option value="custom">Custom or school-specific</option></select></label>
+      <label>First teaching date <input name="start" type="date" required></label>
+      <label>Last teaching date <input name="end" type="date" required></label>
+      <label>Exam cutoff (optional) <input name="exam" type="date"></label>
+      <label>County break <select name="county"><option value="">Select the school’s week</option><option value="2027-02-15">15–21 February 2027</option><option value="2027-02-22">22–28 February 2027</option><option value="2027-03-01">1–7 March 2027</option></select></label>
+      <label>Additional excluded dates <textarea name="excluded" rows="2" placeholder="YYYY-MM-DD, one per line"></textarea></label>
+      <label>Excluded teaching weeks (Monday dates) <textarea name="schoolWeeks" rows="2" placeholder="Școala altfel, Săptămâna verde"></textarea></label>
+      <label>Periods by weekday (Mon–Sun, optional) <input name="timetable" placeholder="1, 0, 1, 0, 0, 0, 0"></label>
+      <label>PDF language <select name="language"><option value="ro">Română</option><option value="en">English</option></select></label>
+      <button>Save settings</button>
+      <small><a href="https://www.edu.ro/legislatie-ordine-ministru" target="_blank" rel="noopener">Romanian school year rules · Order 3.194/09.02.2026</a></small>
+    </form>
+  </details>
+  <details class="calendar-tools">
+    <summary>Teaching units, starters and exports</summary>
+    <form id="calendar-unit"><label>New teaching unit <input name="unit" maxlength="120" required></label><button>Add unit</button></form>
+    <form id="calendar-starter"><label>Suggested progression <select name="starter" required>
+      <option value="">Choose a progression</option>
+      <optgroup label="Partial curriculum-aligned coverage"><option value="igcse">Cambridge IGCSE 0478</option><option value="as">Cambridge AS &amp; A Level 9618</option></optgroup>
+      <optgroup label="Curated suggestions"><option value="ro">Romanian Informatics</option><option value="intro">Introductory programming</option><option value="math">Mathematics foundations</option><option value="computational-math">Computing + Mathematics</option><option value="data-literacy">Data literacy across subjects</option></optgroup>
+    </select></label><button>Add progression</button></form>
+    <div class="calendar-actions"><button type="button" data-export="json">Export draft</button><button type="button" data-export="csv">Export CSV</button><button type="button" data-export="ics">Export calendar</button><button type="button" id="calendar-reset">Start a new plan</button><a th:if="${planningEnabled}" href="/teach" target="_top">Account plans</a></div>
+  </details>
+  <details class="calendar-library">
+    <summary>Collected concepts <span data-collection-count></span></summary>
+    <p>Drag a concept to a period or select it and choose a period.</p>
+    <div id="calendar-collection"></div>
+    <form id="calendar-search"><label>Find concepts <input name="q" type="search" required maxlength="160"></label><button>Search</button></form>
+    <div id="calendar-results" aria-live="polite"></div>
+  </details>
+  <section id="calendar-conflicts" aria-label="Lessons to place" hidden></section>
+  <section id="calendar-weeks" aria-label="Teaching weeks"></section>
+  <dialog id="calendar-editor" aria-labelledby="calendar-editor-title">
+    <div class="calendar-header"><h2 id="calendar-editor-title">Edit lesson</h2><form method="dialog"><button aria-label="Close lesson editor">×</button></form></div>
+    <form id="calendar-lesson"></form>
+  </dialog>
+</main>
+<th:block th:unless="${embedded}"><footer th:replace="~{fragments/footer :: siteFooter}"></footer></th:block>
+<script th:if="${embedded}" src="/js/planner-collection.js?v=j006" defer></script>
+<script src="/js/planner-starters.js?v=p003-2" defer></script>
+<script src="/js/planner-calendar.js" defer></script>
+<script src="/js/calendar-planner.js" defer></script>
+</body></html>

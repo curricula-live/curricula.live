@@ -35,6 +35,7 @@ public class WebSecurity {
                             .denyAll().anyRequest().permitAll())
                     .logout(logout -> logout.disable());
         }
+        http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
         return http.build();
     }
 

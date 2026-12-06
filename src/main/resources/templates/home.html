@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>curricula.live</title>
 <link rel="stylesheet" href="/css/site.css">
+<script defer src="/js/concept-suggestions.js"></script>
 </head>
 <body class="legacy-ui legacy-page">
 <div th:replace="~{fragments/header :: siteHeader}"></div>
@@ -22,15 +23,8 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.25"/><path d="m16 16 4 4"/></svg>
         </button>
       </form>
-      <div class="legacy-examples" aria-label="Example searches">
-        <span>Try:</span>
-        <a th:href="@{/search(q='binary numbers')}" href="/search?q=binary%20numbers">binary numbers</a>
-        <a href="/search?q=two%27s%20complement">two's complement</a>
-        <a th:href="@{/search(q='arrays')}" href="/search?q=arrays">arrays</a>
-        <a th:href="@{/search(q='network protocol')}" href="/search?q=network%20protocol">network protocol</a>
-      </div>
+      <div id="home-suggestions" class="legacy-examples" aria-label="Suggested concepts" hidden></div>
     </div>
-    <p><a href="/planner">Open teacher workspace</a></p>
   </section>
 </main>
 <div th:replace="~{fragments/footer :: siteFooter}"></div>

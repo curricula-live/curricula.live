@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Concept graph — curricula.live</title>
-<link rel="stylesheet" href="/css/site.css"><script src="/js/concept-graph.js" defer></script></head>
+<link rel="stylesheet" href="/css/site.css"><script src="/js/neighborhood-model.js" defer></script><script src="/js/concept-graph.js" defer></script></head>
 <body><div th:replace="~{fragments/header :: siteHeader}"></div>
 <main id="content" tabindex="-1" class="container graph-page">
 <a th:if="${slug != null}" th:href="@{/concepts/{slug}(slug=${slug})}">Back to concept</a>
@@ -47,9 +47,11 @@
       <noscript><p>JavaScript is required to explore the diagram. The concept page lists recorded relationships and evidence.</p></noscript>
     </div>
     <div>
-      <label>Direction in selected node’s statement list
+      <label>Perspective for the selected concept
         <select id="graph-direction">
-          <option value="all">Incoming and outgoing</option>
+          <option value="all">All relationships</option>
+          <option value="foundations">Foundations and structure</option>
+          <option value="applications">Applications and dependents</option>
           <option value="incoming">Incoming</option>
           <option value="outgoing">Outgoing</option>
         </select>

@@ -30,17 +30,20 @@ public class PagesController {
     private String bindAddress;
 
     private final GraphArchive archive;
+    private final live.curricula.web.catalog.ConceptSuggestions suggestions;
 
     public PagesController(CatalogClient client, GraphArchive archive) {
         this.client = client;
         this.archive = archive;
+        this.suggestions = new live.curricula.web.catalog.ConceptSuggestions(client);
     }
 
     @GetMapping("/")
-    public String home(Model model) {
-        try { model.addAttribute("publication", client.publication()); }
-        catch (RestClientException exception) { model.addAttribute("publication", null); }
-        return "home";
+    public String home() { return "home"; }
+
+    @GetMapping("/concept-suggestions") @ResponseBody
+    public List<ConceptSummary> conceptSuggestions() {
+        return suggestions.select();
     }
 
     @GetMapping("/about")
@@ -156,6 +159,9 @@ public class PagesController {
         model.addAttribute("recommendedLearningContext", List.of());
         model.addAttribute("scientificStatements", List.of());
         model.addAttribute("scientificLinks", List.of());
+        model.addAttribute("foundationStatements", List.of());
+        model.addAttribute("applicationStatements", List.of());
+        model.addAttribute("additionalScientificStatements", List.of());
         model.addAttribute("contextLinks", List.of());
         model.addAttribute("otherStatements", List.of());
         model.addAttribute("mappings", List.of());
@@ -189,14 +195,23 @@ public class PagesController {
                 var scientific = statements.stream()
                         .filter(statement -> "scientific".equals(statement.assertion().kind())).toList();
                 model.addAttribute("scientificStatements", scientific);
+                var foundations = statements.stream().filter(row -> "foundations".equals(ConceptArticle.perspective(row))).toList();
+                var applications = statements.stream().filter(row -> "applications".equals(ConceptArticle.perspective(row))).toList();
+                var additional = scientific.stream().filter(row -> "other".equals(ConceptArticle.perspective(row))).toList();
+                model.addAttribute("foundationStatements", foundations);
+                model.addAttribute("applicationStatements", applications);
+                model.addAttribute("additionalScientificStatements", additional);
+                model.addAttribute("foundationLinks", ConceptArticle.linkGroups(foundations, 6));
+                model.addAttribute("applicationLinks", ConceptArticle.linkGroups(applications, 6));
                 model.addAttribute("mappings", statements.stream()
                         .filter(statement -> "mapping".equals(statement.assertion().kind())).toList());
                 var context = statements.stream()
                         .filter(statement -> !"scientific".equals(statement.assertion().kind())
-                                && !"mapping".equals(statement.assertion().kind())).toList();
+                                && !"mapping".equals(statement.assertion().kind())
+                                && "context".equals(ConceptArticle.perspective(statement))).toList();
                 model.addAttribute("otherStatements", context);
                 if ("overview".equals(activeView)) {
-                    model.addAttribute("scientificLinks", ConceptArticle.linkGroups(scientific, 12));
+                    model.addAttribute("scientificLinks", ConceptArticle.linkGroups(additional, 6));
                     model.addAttribute("contextLinks", ConceptArticle.linkGroups(context, 8));
                     model.addAttribute("hasBroaderTopic", relationships.stream().anyMatch(edge ->
                             iri.equals(edge.subject()) && ConceptArticle.BROADER.equals(edge.predicate())

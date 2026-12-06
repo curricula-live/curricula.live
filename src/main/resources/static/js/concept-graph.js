@@ -344,9 +344,12 @@
     const list = html("ul", "", "graph-statement-list");
     for (const edge of statements) {
       const outgoing = edge.subject === iri;
-      if (direction.value !== "all" && direction.value !== (outgoing ? "outgoing" : "incoming")) continue;
-      const text = (outgoing ? "Outgoing · " : "Incoming · ")
-        + nodeLabel(edge.subject) + " " + iriLabel(edge.predicate) + " " + nodeLabel(edge.object);
+      const semantics = window.CurriculaNeighborhood;
+      const filter = direction.value;
+      if (filter === "incoming" && outgoing || filter === "outgoing" && !outgoing) continue;
+      if (["foundations", "applications"].includes(filter) && semantics.perspective(edge, iri) !== filter) continue;
+      const text = semantics.relativeLabel(edge, iri) + " · " + nodeLabel(outgoing ? edge.object : edge.subject)
+        + " · " + semantics.layerLabel(edge);
       const button = html("button", text);
       button.type = "button";
       button.addEventListener("click", () => {

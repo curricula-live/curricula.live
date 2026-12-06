@@ -14,7 +14,11 @@ import org.springframework.web.server.ResponseStatusException;
 public final class DraftPlannerPages {
     private final CatalogClient catalog;
     public DraftPlannerPages(CatalogClient catalog) {this.catalog=catalog;}
-    @GetMapping("/planner") public String planner(){return "planner";}
+    @GetMapping("/planner")
+    public String planner(@RequestParam(defaultValue = "false") boolean embedded, org.springframework.ui.Model model) {
+        model.addAttribute("embedded", embedded);
+        return "planner";
+    }
     @GetMapping("/planner/catalog") @ResponseBody
     public List<ConceptSummary> search(@RequestParam String q) {
         if(q.isBlank() || q.length()>160) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -73,6 +77,22 @@ public final class DraftPlannerPages {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "PDF generation failed");
         }
     }
+    @PostMapping(value="/planner/annual-pdf", produces="application/pdf")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<byte[]> annualPdf(@RequestBody TeachingPlanPdf.AnnualPlan plan) {
+        try {
+            return org.springframework.http.ResponseEntity.ok()
+                    .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+                    .header("Content-Disposition", "attachment; filename=annual-teaching-plan.pdf")
+                    .header("Cache-Control", "no-store")
+                    .body(TeachingPlanPdf.renderAnnual(plan));
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        } catch (java.io.IOException ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "PDF generation failed");
+        }
+    }
+
     @PostMapping("/planner/generate") @ResponseBody
     public DraftScheduler.Result generate(@RequestBody DraftScheduler.Request request){
         try {return DraftScheduler.generate(request);}
