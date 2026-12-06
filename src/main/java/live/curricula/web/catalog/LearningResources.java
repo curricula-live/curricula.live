@@ -20,6 +20,13 @@ public final class LearningResources {
                 default -> provider;
             };
         }
+        public String relationLabel() {
+            if (relations == null) return "";
+            if (relations.contains("PRACTISES")) return "Direct practice";
+            if (relations.contains("ILLUSTRATES")) return "Related topic / possible approach";
+            if (relations.contains("EXPLAINS")) return "Explanation";
+            return "";
+        }
         public String linkEvidenceLabel() {
             if ("VERIFIED".equals(urlStatus)) return "";
             if ("CATALOG_CORROBORATED".equals(urlStatus)) return "Catalog reference · live access not checked";
