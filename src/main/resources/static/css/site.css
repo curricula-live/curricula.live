@@ -810,8 +810,8 @@ body.graph-embedded main.graph-page{width:100%;padding:1rem;min-height:0}
 .workspace-count{position:absolute;top:-.32rem;right:-.45rem;min-width:1.15rem;height:1.15rem;padding:0 .24rem;display:grid;place-items:center;border:1px solid #d5ddd7;border-radius:20px;background:#f8faf8;color:#52645a;font:600 .68rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px #18332612}
 .workspace-tooltip{position:absolute;top:calc(100% + .55rem);right:0;z-index:35;padding:.35rem .65rem;background:#fff;border:1px solid #dfe4de;border-radius:5px;color:#315c47;font:500 .76rem/1.5 system-ui,sans-serif;white-space:nowrap;opacity:0;visibility:hidden;transform:translateY(-3px);pointer-events:none;transition:opacity .15s,transform .15s,visibility .15s}
 .workspace-avatar:hover .workspace-tooltip,.workspace-avatar:focus-visible .workspace-tooltip{opacity:1;visibility:visible;transform:none}
-.legacy-subtitle a[data-planner-toggle]{color:inherit;text-decoration:none;text-decoration-color:#8ba795;text-underline-offset:.2em}
-.legacy-subtitle a[data-planner-toggle]:hover,.legacy-subtitle a[data-planner-toggle]:focus-visible{text-decoration:underline;color:#315c47}
+.legacy-subtitle a[data-planner-toggle],.legacy-subtitle .random-concept-link{color:inherit;text-decoration:none;text-decoration-color:#8ba795;text-underline-offset:.2em}
+.legacy-subtitle a[data-planner-toggle]:hover,.legacy-subtitle a[data-planner-toggle]:focus-visible,.legacy-subtitle .random-concept-link:hover,.legacy-subtitle .random-concept-link:focus-visible{text-decoration:underline;color:#315c47}
 .legacy-ui .hero-search-word{display:inline;padding:0;margin:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;cursor:url('/search-cursor.svg') 9 9,zoom-in;transition:color .18s ease,text-shadow .18s ease;box-shadow:none}
 .legacy-ui .hero-search-word:hover,.legacy-ui .hero-search-word:focus-visible{color:#315c47;text-shadow:0 3px 14px #315c4718;background:transparent}
 .legacy-ui .hero-search-word:focus-visible{outline:2px solid #789984;outline-offset:5px}

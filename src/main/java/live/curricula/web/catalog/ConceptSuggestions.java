@@ -10,14 +10,15 @@ import org.springframework.web.client.RestClientException;
 public final class ConceptSuggestions {
     private final CatalogClient client;
     public ConceptSuggestions(CatalogClient client) { this.client = client; }
-    public List<ConceptSummary> select() {
+    public List<ConceptSummary> select() { return select(4); }
+    public List<ConceptSummary> select(int count) {
         try {
             var publication = client.publication();
             if (publication == null || !publication.available() || publication.concepts() < 1) return List.of();
             int size = publication.concepts();
             var offsets = new HashSet<Integer>();
             var result = new ArrayList<ConceptSummary>();
-            while (offsets.size() < Math.min(4, size)) {
+            while (offsets.size() < Math.min(count, size)) {
                 int offset = ThreadLocalRandom.current().nextInt(size);
                 if (!offsets.add(offset)) continue;
                 var page = client.browse(offset, 1);

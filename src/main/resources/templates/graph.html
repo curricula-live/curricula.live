@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Concept graph — curricula.live</title>
-<link rel="stylesheet" href="/css/site.css?v=j010"><script src="/js/neighborhood-model.js" defer></script><script src="/js/concept-graph.js?v=j009" defer></script></head>
+<link rel="stylesheet" href="/css/site.css?v=j011"><script src="/js/neighborhood-model.js" defer></script><script src="/js/concept-graph.js?v=j009" defer></script></head>
 <body th:classappend="${graphEmbedded} ? 'graph-embedded'"><th:block th:unless="${graphEmbedded}"><div th:replace="~{fragments/header :: siteHeader}"></div></th:block>
 <main id="content" tabindex="-1" class="container graph-page">
 <a th:if="${slug != null and !graphEmbedded}" th:href="@{/concepts/{slug}(slug=${slug})}">Back to concept</a>

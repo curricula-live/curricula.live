@@ -12,7 +12,12 @@ class PageContractTests {
  private HttpResponse<String> get(String path) throws Exception {
   return client.send(HttpRequest.newBuilder(URI.create("http://localhost:"+port+path)).GET().build(),HttpResponse.BodyHandlers.ofString());
  }
- @Test void homepage() throws Exception {var r=get("/");assertEquals(200,r.statusCode());assertTrue(r.body().contains("id=\"hero-search-word\""));assertTrue(r.body().contains("Review concepts,"));assertTrue(r.body().contains(">plan lessons</a>."));assertTrue(r.body().contains("brand-mark.svg"));assertTrue(r.body().contains("home-suggestions"));assertFalse(r.body().contains("binary numbers"));assertEquals("[]",get("/concept-suggestions").body());}
+ @Test void homepage() throws Exception {var r=get("/");assertEquals(200,r.statusCode());assertTrue(r.body().contains("id=\"hero-search-word\""));assertTrue(r.body().contains(">Review concepts</a>,"));assertTrue(r.body().contains(">plan lessons</a>."));assertTrue(r.body().contains("brand-mark.svg"));assertTrue(r.body().contains("home-suggestions"));assertFalse(r.body().contains("binary numbers"));assertEquals("[]",get("/concept-suggestions").body());}
+ @Test void randomConceptFallback() throws Exception {
+   var r=get("/random-concept");assertEquals(302,r.statusCode());
+   assertEquals("/search?category=concepts",r.headers().firstValue("location").orElseThrow());
+   assertEquals("no-store",r.headers().firstValue("cache-control").orElseThrow());
+ }
  @Test void about() throws Exception {assertEquals(200,get("/about").statusCode());}
  @Test void searchPage() throws Exception {var r=get("/search");assertEquals(200,r.statusCode());assertTrue(r.body().contains("hx-get="));}
  @Test void htmxErrorIsShownWithoutFabricatedConcepts() throws Exception {

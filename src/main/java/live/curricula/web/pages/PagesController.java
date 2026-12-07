@@ -47,6 +47,19 @@ public class PagesController {
         return suggestions.select();
     }
 
+    @GetMapping("/random-concept")
+    public ResponseEntity<Void> randomConcept() {
+        var selected = suggestions.select(1);
+        URI destination = selected.isEmpty()
+                ? URI.create("/search?category=concepts")
+                : UriComponentsBuilder.fromPath("/concepts/by-iri")
+                    .queryParam("iri", "{iri}").encode()
+                    .buildAndExpand(selected.getFirst().iri()).toUri();
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .header("Cache-Control", "no-store")
+                .location(destination).build();
+    }
+
     @GetMapping("/about")
     public String about() { return "about"; }
 
