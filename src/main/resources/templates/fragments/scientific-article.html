@@ -2,34 +2,53 @@
   <section class="article-section" th:each="section : ${structuredSections}" th:attr="data-tab-label=${section.title}">
     <h2 th:text="${section.title}"></h2>
     <ol class="article-statements scientific-entries">
-      <li th:each="item : ${section.items}">
-        <h3 th:text="${item.entry.title}" th:lang="${item.entry.language ?: null}"></h3>
+      <li th:each="item : ${section.items}" th:with="target=${statementTargets == null ? null : statementTargets[item.entry.id]}"
+          th:id="${target?.id}" th:attr="tabindex=${target != null ? '-1' : null}">
+        <div class="statement-heading">
+          <h3 th:text="${item.entry.title}" th:lang="${item.entry.language ?: null}"></h3>
+          <th:block th:if="${target != null}">
+            <a th:replace="~{fragments/scientific-article :: link(${target.id}, ${item.entry.title})}"></a>
+          </th:block>
+        </div>
         <p class="article-note" th:if="${item.entry.kind == 'proposition'}">Mechanically checked under the stated conditions</p>
         <p class="scientific-prose" th:if="${item.entry.text != null}" th:text="${item.entry.text}" th:lang="${item.entry.language ?: null}" data-math></p>
-        <p class="article-notation" th:if="${item.notation != null}" th:text="${item.notation}"></p>
+        <p class="article-notation" th:if="${item.notation != null and (target == null or item.entry.text == null)}" th:text="${item.notation}"></p>
         <p class="article-scope"><strong th:if="${item.entry.claimScope == 'necessary'}">Necessary condition. </strong><strong
           th:if="${item.entry.claimScope == 'equivalent'}">Equivalence. </strong><span th:text="${item.entry.scopeNote}" data-math></span></p>
         <dl class="scientific-conditions" th:unless="${item.conditions.isEmpty()}">
-          <th:block th:each="line : ${item.conditions}">
-            <dt th:text="${line.label}"></dt>
-            <dd><span th:text="${line.text}" data-math></span>
-                <span class="article-notation" th:text="${line.notation}"></span></dd>
-          </th:block>
+          <div th:each="line, pos : ${item.conditions}" th:id="${target != null ? target.conditions[pos.index] : null}"
+               th:attr="tabindex=${target != null ? '-1' : null}">
+            <dt>
+              <span th:text="${line.label}"></span>
+              <th:block th:if="${target != null}">
+                <a th:replace="~{fragments/scientific-article :: link(${target.conditions[pos.index]}, |${line.label} · ${item.entry.title} · ${pos.count}|)}"></a>
+              </th:block>
+            </dt>
+            <dd><span th:if="${line.text != null}" th:text="${line.text}" data-math></span>
+                <span class="article-notation" th:if="${line.notation != null}" th:text="${line.notation}"></span></dd>
+          </div>
         </dl>
         <details th:unless="${item.premises.isEmpty()}">
-          <summary>Derivation and premises</summary>
+          <summary th:id="${target?.derivation}">Derivation and premises</summary>
           <p>Applied rule <span th:text="${item.entry.derivation.ruleLabel}"></span></p>
           <small class="iri" th:text="${item.entry.derivation.ruleIri}"></small>
           <ol>
-            <li th:each="premise : ${item.premises}">
-              <span th:text="${premise.text}" data-math></span>
-              <span class="article-notation" th:text="${premise.notation}"></span>
+            <li th:each="premise, pos : ${item.premises}" th:id="${target != null ? target.premises[pos.index] : null}"
+                th:attr="tabindex=${target != null ? '-1' : null}">
+              <th:block th:if="${target != null}">
+                <a th:replace="~{fragments/scientific-article :: link(${target.premises[pos.index]}, |Premise ${pos.count} · ${item.entry.title}|)}"></a>
+              </th:block>
+              <span th:if="${premise.text != null}" th:text="${premise.text}" data-math></span>
+              <span class="article-notation" th:if="${premise.notation != null}" th:text="${premise.notation}"></span>
               <small class="iri" th:text="${premise.assertion}"></small>
             </li>
           </ol>
         </details>
         <details>
           <summary>Source and record</summary>
+          <p th:if="${target != null and item.notation != null and item.entry.text != null}">Structured notation
+            <span class="article-notation" th:text="${item.notation}"></span>
+          </p>
           <p><a th:href="${item.entry.sourceIri}">Open recorded source</a></p>
           <p class="iri" th:text="${item.entry.id}"></p>
         </details>
@@ -37,3 +56,10 @@
     </ol>
   </section>
 </th:block>
+
+<a xmlns:th="http://www.thymeleaf.org" th:fragment="link(id, label)" class="statement-link"
+   th:href="|#${id}|" th:attr="aria-label=|Link to ${label}|,title=|Link to ${label}|">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>
+  </svg>
+</a>

@@ -1,0 +1,25 @@
+<nav xmlns:th="http://www.thymeleaf.org" th:fragment="map" class="statement-map" aria-labelledby="statement-map-title">
+  <h2 id="statement-map-title">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+    </svg>
+    In this article
+  </h2>
+  <div class="statement-group" th:each="section : ${structuredSections}">
+    <h3 th:text="${section.title}"></h3>
+    <ul>
+      <li th:each="item : ${section.items}" th:with="target=${statementTargets[item.entry.id]}">
+        <a class="statement-title" th:href="|#${target.id}|">
+          <span th:text="${item.entry.title}" th:lang="${item.entry.language ?: null}"></span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <div class="statement-parts" th:unless="${item.conditions.isEmpty() and item.premises.isEmpty()}">
+          <a th:each="line, pos : ${item.conditions}" th:href="|#${target.conditions[pos.index]}|"
+             th:attr="aria-label=|${line.label} · ${item.entry.title} · ${pos.count}|" th:text="${line.label}"></a>
+          <a th:if="${target.derivation != null}" th:href="|#${target.derivation}|"
+             th:attr="aria-label=|Derivation and premises · ${item.entry.title}|">Derivation and premises</a>
+        </div>
+      </li>
+    </ul>
+  </div>
+</nav>

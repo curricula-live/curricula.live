@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title th:text="${concept == null ? 'Concept — curricula.live' : concept.label + ' — curricula.live'}">Concept — curricula.live</title>
-  <link rel="stylesheet" href="/css/site.css?v=j011">
+  <link rel="stylesheet" href="/css/site.css?v=cpv2-1b">
   <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
   <script defer src="/js/concept-math.js"></script>
   <script defer src="/js/concept-related.js"></script>
   <script defer src="/js/neighborhood-model.js"></script>
-  <script defer src="/js/concept-tabs.js?v=j009"></script>
+  <script defer src="/js/concept-tabs.js?v=cpv2-1b"></script>
   <script defer src="/js/concept-neighborhood.js?v=j009"></script>
 </head>
 <body class="concept-page">
@@ -34,13 +34,17 @@
       <a th:if="${slug != null}" class="article-note" th:href="@{/concepts/{slug}/evidence(slug=${slug})}">Citations and sources</a>
     </div>
 
-    <nav class="article-nav" aria-label="Concept views">
+    <nav class="article-nav" aria-label="Concept views"
+         th:attr="data-compact-views=${compactConceptViews ? 'true' : null}">
       <a th:href="${overviewUrl}" th:attr="aria-current=${activeView == 'overview' ? 'page' : null}">Overview</a>
       <a th:href="${connectionsUrl}" th:attr="aria-current=${activeView == 'connections' ? 'page' : null}">Connections</a>
       <a th:href="${graphUrl}" data-graph-tab>Explore relationship graph</a>
     </nav>
 
     <p th:if="${articleSectionUnavailable}" class="article-note" role="status">Some concept information is temporarily unavailable.</p>
+    <th:block th:if="${statementTargets != null}">
+      <nav th:replace="~{fragments/statement-navigation :: map}"></nav>
+    </th:block>
     <div th:replace="~{fragments/scientific-article :: sections}"></div>
     <div th:if="${activeView == 'overview' and learningResources != null and learningResources.total > 0}"
          th:replace="~{fragments/learning-resources :: section}"></div>

@@ -9,6 +9,7 @@ import live.curricula.web.catalog.ConceptSummary;
 import live.curricula.web.catalog.Evidence;
 import live.curricula.web.catalog.GraphArchive;
 import live.curricula.web.catalog.Neighborhood;
+import live.curricula.web.catalog.StatementNavigation;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -26,6 +27,8 @@ public class PagesController {
     private final CatalogClient client;
     @org.springframework.beans.factory.annotation.Value("${curricula.resources.private-preview:false}")
     private boolean resourcePreview;
+    @org.springframework.beans.factory.annotation.Value("${curricula.concept.statement-navigation.enabled:false}")
+    private boolean statementNavigation;
     @org.springframework.beans.factory.annotation.Value("${server.address:}")
     private String bindAddress;
 
@@ -171,6 +174,7 @@ public class PagesController {
         model.addAttribute("activeView", activeView);
         model.addAttribute("broaderTopics", List.of());
         model.addAttribute("definitions", List.of());
+        model.addAttribute("compactConceptViews", statementNavigation);
         model.addAttribute("structuredSections", List.of());
         model.addAttribute("articleCrossReferences", List.of());
         model.addAttribute("recommendedLearningContext", List.of());
@@ -199,8 +203,13 @@ public class PagesController {
                 }
                 if ("overview".equals(activeView) && iri.equals(documentation.iri())
                         && documentation.scientificArticle() != null) {
-                    model.addAttribute("structuredSections",
-                            documentation.scientificArticle().sections(iri, documentation.manifestSha256()));
+                    var sections = documentation.scientificArticle().sections(iri, documentation.manifestSha256());
+                    if (statementNavigation && !sections.isEmpty()) {
+                        var navigation = StatementNavigation.from(sections);
+                        sections = navigation.sections();
+                        if (!navigation.targets().isEmpty()) model.addAttribute("statementTargets", navigation.targets());
+                    }
+                    model.addAttribute("structuredSections", sections);
                 }
             }
         });

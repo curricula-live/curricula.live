@@ -15,6 +15,9 @@ management:
       exposure:
         include: health,info
 curricula:
+  concept:
+    statement-navigation:
+      enabled: false
   api:
     base-url: ${CURRICULA_API_URL:http://localhost:8081}
   planning-enabled: ${CURRICULA_PLANNING_ENABLED:false}
